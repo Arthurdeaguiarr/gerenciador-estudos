@@ -1,0 +1,167 @@
+// Organizador de estudos com IA - Etapa 2: modelagem do banco
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum TipoAtividade {
+  TEORIA
+  PRATICA
+}
+
+enum TipoProposta {
+  PLANO_INICIAL
+  ALTERACAO
+  IMPREVISTO
+  PROXIMA_SEMANA
+}
+
+enum StatusProposta {
+  PENDENTE
+  CONFIRMADA
+  RECUSADA
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(191)
+  senhaHash String   @map("senha_hash") @db.VarChar(255)
+  criadoEm  DateTime @default(now()) @map("criado_em")
+
+  perfil           PerfilEstudo?
+  materias         Materia[]
+  disponibilidades Disponibilidade[]
+  indisponibilidades Indisponibilidade[]
+  propostas        Proposta[]
+
+  @@map("usuario")
+}
+
+model PerfilEstudo {
+  usuarioId         Int       @id @map("usuario_id")
+  objetivo          String    @db.Text
+  percentualPratica Int       @map("percentual_pratica") @db.UnsignedTinyInt
+  prazoData         DateTime? @map("prazo_data") @db.Date
+  prazoDescricao    String?   @map("prazo_descricao") @db.VarChar(150)
+  configuradoEm     DateTime? @map("configurado_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("perfil_estudo")
+}
+
+model Materia {
+  id          Int       @id @default(autoincrement())
+  usuarioId   Int       @map("usuario_id")
+  nome        String    @db.VarChar(100)
+  arquivadaEm DateTime? @map("arquivada_em")
+
+  usuario    Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  atividades Atividade[]
+  metas      MetaSemanal[]
+
+  @@unique([usuarioId, nome])
+  @@map("materia")
+}
+
+model Atividade {
+  id        Int           @id @default(autoincrement())
+  materiaId Int           @map("materia_id")
+  nome      String        @db.VarChar(150)
+  tipo      TipoAtividade
+
+  materia Materia        @relation(fields: [materiaId], references: [id], onDelete: Cascade)
+  sessoes SessaoEstudo[]
+
+  @@unique([materiaId, nome])
+  @@map("atividade")
+}
+
+model Disponibilidade {
+  id           Int @id @default(autoincrement())
+  usuarioId    Int @map("usuario_id")
+  diaSemana    Int @map("dia_semana") @db.UnsignedTinyInt // 1 = domingo ... 7 = sábado
+  inicioMinuto Int @map("inicio_minuto") @db.UnsignedSmallInt // 19h30 = 1170
+  fimMinuto    Int @map("fim_minuto") @db.UnsignedSmallInt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, diaSemana])
+  @@map("disponibilidade")
+}
+
+// horário perdido em um imprevisto, em uma data específica
+model Indisponibilidade {
+  id           Int      @id @default(autoincrement())
+  usuarioId    Int      @map("usuario_id")
+  data         DateTime @db.Date
+  inicioMinuto Int      @map("inicio_minuto") @db.UnsignedSmallInt
+  fimMinuto    Int      @map("fim_minuto") @db.UnsignedSmallInt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, data])
+  @@map("indisponibilidade")
+}
+
+model MetaSemanal {
+  id             Int      @id @default(autoincrement())
+  materiaId      Int      @map("materia_id")
+  semanaInicio   DateTime @map("semana_inicio") @db.Date // sempre um domingo
+  minutosTeoria  Int      @default(0) @map("minutos_teoria") @db.UnsignedSmallInt
+  minutosPratica Int      @default(0) @map("minutos_pratica") @db.UnsignedSmallInt
+
+  materia Materia          @relation(fields: [materiaId], references: [id], onDelete: Cascade)
+  blocos  BlocoPlanejado[]
+
+  @@unique([materiaId, semanaInicio])
+  @@map("meta_semanal")
+}
+
+model BlocoPlanejado {
+  id           Int           @id @default(autoincrement())
+  metaId       Int           @map("meta_id")
+  data         DateTime      @db.Date
+  inicioMinuto Int           @map("inicio_minuto") @db.UnsignedSmallInt
+  fimMinuto    Int           @map("fim_minuto") @db.UnsignedSmallInt
+  tipo         TipoAtividade
+
+  meta MetaSemanal @relation(fields: [metaId], references: [id], onDelete: Cascade)
+
+  @@index([metaId, data])
+  @@map("bloco_planejado")
+}
+
+model SessaoEstudo {
+  id          Int       @id @default(autoincrement())
+  atividadeId Int       @map("atividade_id")
+  inicio      DateTime // UTC
+  fim         DateTime? // vazio enquanto o cronômetro está rodando
+
+  atividade Atividade @relation(fields: [atividadeId], references: [id], onDelete: Restrict)
+
+  @@index([atividadeId, inicio])
+  @@map("sessao_estudo")
+}
+
+model Proposta {
+  id           Int            @id @default(autoincrement())
+  usuarioId    Int            @map("usuario_id")
+  tipo         TipoProposta
+  semanaInicio DateTime       @map("semana_inicio") @db.Date
+  conteudo     Json
+  status       StatusProposta @default(PENDENTE)
+  criadaEm     DateTime       @default(now()) @map("criada_em")
+  respondidaEm DateTime?      @map("respondida_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, status])
+  @@map("proposta")
+}

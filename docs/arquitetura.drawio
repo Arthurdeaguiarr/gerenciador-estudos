@@ -1,0 +1,27 @@
+<mxfile host="app.diagrams.net">
+<diagram name="Arquitetura" id="arquitetura"><mxGraphModel grid="1" gridSize="10">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="g" value="Servidor (Node.js + Express)" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;verticalAlign=top;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="220" y="170" width="520" height="470" as="geometry"/></mxCell>
+<mxCell id="web" value="Navegador&lt;br&gt;React + Vite" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="380" y="40" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="mw" value="Middlewares&lt;br&gt;autenticação, limites, erros" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="380" y="210" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="ro" value="Rotas&lt;br&gt;validação com Zod" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="380" y="310" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="ag" value="Agente&lt;br&gt;ferramentas e propostas" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="250" y="420" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="se" value="Serviços&lt;br&gt;regras de negócio" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="510" y="420" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="dom" value="Domínio&lt;br&gt;cálculos puros" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="250" y="540" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="rep" value="Repositórios&lt;br&gt;Prisma" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="510" y="540" width="200" height="60" as="geometry"/></mxCell>
+<mxCell id="db" value="MySQL" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=12;" vertex="1" parent="1"><mxGeometry x="535" y="700" width="150" height="80" as="geometry"/></mxCell>
+<mxCell id="ia" value="API do modelo de IA" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="0" y="420" width="170" height="60" as="geometry"/></mxCell>
+<mxCell id="e10" value="HTTP /api (cookie)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="web" target="mw"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="mw" target="ro"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ro" target="ag"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ro" target="se"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ag" target="se"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="se" target="dom"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="se" target="rep"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rep" target="db"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ag" target="ia"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel>
+</diagram>
+</mxfile>

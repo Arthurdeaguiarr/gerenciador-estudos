@@ -1,0 +1,155 @@
+# Organizador de estudos com IA - Arquitetura
+
+Etapa 3 de 6 · 22/12/2026
+
+Diagrama desta etapa: `arquitetura.drawio`.
+
+## Visão geral
+
+Um repositório com duas pastas: `web` (React com Vite) e `server` (Express). O navegador fala só com o servidor, e apenas o servidor acessa o MySQL e a API de IA.
+
+Em desenvolvimento, o Vite encaminha `/api` para o Express. Em produção, o Express entrega o `web/dist`. Assim tudo fica na mesma origem: um deploy só, sem configurar CORS.
+
+## Pastas
+
+```text
+organizador-estudos/
+├── README.md
+├── docs/                      # documentação e diagramas
+├── web/
+│   └── src/
+│       ├── paginas/           # Login, Cadastro, Configuracao, Painel, Materias, Sessoes
+│       ├── componentes/
+│       ├── api/               # chamadas ao servidor
+│       └── main.tsx
+└── server/
+    ├── prisma/schema.prisma
+    ├── prisma.config.ts
+    ├── src/
+    │   ├── app.ts             # monta o Express
+    │   ├── server.ts          # sobe o servidor
+    │   ├── middlewares/       # autenticação, limite de tentativas, erros
+    │   ├── modulos/
+    │   │   ├── auth/          # auth.rotas.ts, auth.servico.ts, auth.repositorio.ts
+    │   │   ├── perfil/
+    │   │   ├── materias/
+    │   │   ├── agenda/        # disponibilidade e indisponibilidade
+    │   │   ├── metas/         # metas, blocos e painel da semana
+    │   │   ├── sessoes/
+    │   │   └── agente/        # ferramentas, propostas e cliente da IA
+    │   ├── dominio/           # cálculos puros: progresso, horários livres, sobreposição
+    │   └── generated/prisma/  # gerado, fora do Git
+    └── testes/
+```
+
+## Camadas (RNF13)
+
+| Camada | Faz | Não faz |
+| --- | --- | --- |
+| Rotas | Recebe o pedido, valida com Zod, responde | Regra de negócio |
+| Serviço | Aplica as regras | Conhecer `req` e `res` |
+| Repositório | Consultas do Prisma, sempre filtradas pelo usuário | Decidir regras |
+| Domínio | Funções puras, sem banco e sem HTTP | Ler ou gravar |
+
+O `dominio/` é o primeiro lugar a testar: não precisa de banco.
+
+## Decisões
+
+1. **Login com JWT em cookie `httpOnly`** (`SameSite=Lax`, `Secure` em produção) e senha com bcrypt. O JavaScript da página não lê o token.
+2. **Prisma 7, com a versão fixada.** No Prisma 8, o suporte a MySQL ainda é inicial. Instalar `prisma@7`, `@prisma/client@7` e `@prisma/adapter-mariadb@7` (o adaptador também serve para MySQL). O projeto do servidor usa `"type": "module"`.
+3. **Virada de semana:** `POST /api/semanas/:inicio/preparar` copia o plano da última semana que tem metas, só se a semana atual estiver vazia. Matérias arquivadas ficam de fora, e blocos que caem em horário indisponível não são copiados. Repetir a chamada não duplica nada.
+4. **Primeiro acesso interrompido:** o painel só é liberado com `configurado_em` preenchido. Se as respostas existem e o plano não foi confirmado, o app volta para a proposta.
+5. **Imprevisto:** o usuário informa o horário perdido em um formulário, o código grava a indisponibilidade e só então o agente replaneja. Funciona também sem IA.
+6. **Uma proposta pendente por usuário.** Uma nova marca a anterior como recusada. Para ajustar, o usuário responde na conversa.
+7. **Conversa sem tabela nova:** o navegador envia as últimas 10 mensagens. O servidor aceita só texto de usuário e de assistente.
+
+## Rotas da API
+
+Todas começam com `/api` e, fora cadastro e login, exigem autenticação.
+
+| Método e rota | Faz | Requisitos |
+| --- | --- | --- |
+| POST /auth/cadastro, /auth/login, /auth/logout | Conta e sessão | RF01, RF02 |
+| GET, PATCH, DELETE /usuario | Perfil e exclusão da conta | RF03 |
+| GET, PUT /perfil | Respostas iniciais | RF05, RF06 |
+| POST /configuracao/concluir | Libera o painel no caminho manual (exige uma meta) | RF05, RF25 |
+| GET, POST /materias · PATCH /materias/:id | Listar, criar, editar, arquivar | RF07 |
+| POST /materias/:id/atividades · PATCH, DELETE /atividades/:id | Atividades de teoria ou prática | RF08 |
+| GET, PUT /disponibilidade | Substitui a grade semanal inteira | RF09 |
+| GET, POST /indisponibilidades · DELETE /indisponibilidades/:id | Horários perdidos | RF22 |
+| POST /semanas/:inicio/preparar | Cria o plano da semana nova | RF15 |
+| GET /semanas/:inicio | Painel: metas, blocos, realizado e alcançadas | RF15 a RF17 |
+| GET /semanas | Histórico e constância | RF18 |
+| POST /metas · PATCH, DELETE /metas/:id | Metas manuais | RF10 |
+| PUT /metas/:id/blocos | Distribuir a meta nos horários | RF11 |
+| GET, POST /sessoes · PATCH, DELETE /sessoes/:id | Registro de estudo | RF12, RF13 |
+| POST /sessoes/cronometro · POST /sessoes/:id/encerrar | Cronômetro | RF14 |
+| POST /agente/mensagens | Conversa com o agente | RF19, RF20, RF22 a RF25 |
+| GET /propostas/pendente | Proposta aguardando resposta | RF21 |
+| POST /propostas/:id/confirmar, /propostas/:id/recusar | Resposta do usuário | RF21 |
+
+### Erros
+
+Formato único: `{ "erro": { "codigo": "...", "mensagem": "..." } }`
+
+| Status | Quando |
+| --- | --- |
+| 400 | Dados inválidos |
+| 401 | Sem login |
+| 404 | Não existe ou é de outro usuário |
+| 409 | Sessão sobreposta, atividade com sessões, proposta vencida |
+| 429 | Limite de tentativas ou de chamadas à IA |
+| 503 | IA indisponível: a tela oferece a edição manual |
+
+## Ferramentas do agente
+
+O agente **não tem ferramenta que grave metas**. O máximo que ele faz é criar uma proposta; quem grava é a rota de confirmação. O `usuarioId` nunca é parâmetro: vem do login.
+
+| Ferramenta | Entrada | Saída |
+| --- | --- | --- |
+| consultar_semana | `semanaInicio` | Matérias ativas, metas, minutos realizados, blocos futuros, proporção de prática, prazo |
+| consultar_horarios_livres | `semanaInicio` | Intervalos livres a partir de agora, já sem as indisponibilidades |
+| propor_plano | `tipo`, `semanaInicio`, `metas`, `blocos`, `resumo` | Proposta criada ou lista de erros para corrigir |
+| pedir_prioridade | `minutosFaltando`, `materiaIds`, `pergunta` | Pergunta mostrada ao usuário (RF23) |
+
+### Formato de `propor_plano`
+
+```json
+{
+  "tipo": "IMPREVISTO",
+  "semanaInicio": "2026-12-20",
+  "metas": [{ "materiaId": 3, "minutosTeoria": 60, "minutosPratica": 120 }],
+  "blocos": [{ "materiaId": 3, "data": "2026-12-24", "inicioMinuto": 1170, "fimMinuto": 1290, "tipo": "PRATICA" }],
+  "resumo": "Passei a prática de terça para quinta à noite."
+}
+```
+
+### O que o código confere antes de aceitar
+
+- O formato bate com o esquema Zod e as matérias são do usuário e estão ativas.
+- `semanaInicio` é um domingo e os blocos caem dentro dessa semana (até sábado).
+- Os blocos ficam no futuro, cabem nos horários livres e não se sobrepõem.
+- Para cada matéria e tipo, os blocos somam o que falta da meta (planejado menos realizado, nunca abaixo de zero).
+
+Se falhar, o erro volta para o modelo corrigir. O limite é de 5 chamadas de ferramenta e 30 segundos por mensagem (RNF09).
+
+### Ao confirmar
+
+Em uma transação: revalida a proposta, grava as metas listadas, troca só os blocos futuros dessas matérias e marca a proposta como confirmada. No primeiro acesso, preenche `configurado_em`. Metas não listadas e sessões não mudam.
+
+### Privacidade (RNF05)
+
+A IA recebe matérias, horários, metas e o objetivo de estudo. Não recebe nome, e-mail nem senha.
+
+## Ordem de construção (etapa 4)
+
+1. Esqueleto: `web`, `server`, Prisma e a primeira migração.
+2. Cadastro, login e autenticação.
+3. Matérias, atividades e disponibilidade.
+4. Metas, sessões e painel (o app já funciona sem IA).
+5. Agente, propostas e replanejamento.
+
+## Ainda em aberto
+
+- Fornecedor do modelo de IA. Ele fica isolado em `modulos/agente/`, então dá para decidir no passo 5.
+- O fluxo 1 ainda pergunta "Respondeu as perguntas?"; pela decisão 4, falta mostrar a retomada na proposta.

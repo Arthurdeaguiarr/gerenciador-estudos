@@ -1,0 +1,35 @@
+import type { NextFunction, Request, Response } from 'express'
+
+// Erro previsto: os serviços lançam, e o tratador abaixo transforma em resposta.
+export class ErroApp extends Error {
+  constructor(
+    public status: number,
+    public codigo: string,
+    mensagem: string,
+  ) {
+    super(mensagem)
+  }
+}
+
+export function rotaNaoEncontrada() {
+  throw new ErroApp(404, 'NAO_ENCONTRADO', 'Recurso não encontrado.')
+}
+
+// O Express reconhece um tratador de erros pelos quatro parâmetros, por isso o
+// último existe mesmo sem ser usado.
+export function tratarErros(erro: unknown, _req: Request, res: Response, _next: NextFunction) {
+  if (erro instanceof ErroApp) {
+    res.status(erro.status).json({ erro: { codigo: erro.codigo, mensagem: erro.message } })
+    return
+  }
+
+  // express.json() lança SyntaxError quando o corpo não é um JSON válido.
+  if (erro instanceof SyntaxError && 'body' in erro) {
+    res.status(400).json({ erro: { codigo: 'DADOS_INVALIDOS', mensagem: 'JSON inválido.' } })
+    return
+  }
+
+  // Erro inesperado: o detalhe fica no servidor e não vai para o navegador.
+  console.error(erro)
+  res.status(500).json({ erro: { codigo: 'ERRO_INTERNO', mensagem: 'Algo deu errado.' } })
+}
