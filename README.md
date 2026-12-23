@@ -1,6 +1,6 @@
-# Organizador de estudos com IA
+# Cadência
 
-App que ajuda a montar um plano de estudos semanal, equilibrar teoria e prática e
+Organizador de estudos com IA: app que ajuda a montar um plano de estudos semanal, equilibrar teoria e prática e
 replanejar quando surge um imprevisto.
 
 - Metas semanais por matéria, distribuídas nos horários livres

@@ -1,4 +1,4 @@
-import { NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { BookOpen, CalendarDays, ChartColumn, CircleUser, Ellipsis, LogOut, MessageSquareText, SlidersHorizontal, Target, Timer } from 'lucide-react'
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
@@ -7,6 +7,7 @@ import { ErroApi } from '../api/cliente'
 import '../estilos/menu.css'
 import { useEnvio } from '../useEnvio'
 import { Aviso } from './Aviso'
+import { Marca } from './Marca'
 
 const PRINCIPAIS = [
   { rotulo: 'Início', rota: '/', icone: CalendarDays },
@@ -47,6 +48,7 @@ export function Navegacao({ aoSair }: { aoSair: () => void }) {
   return (
     <>
       <nav className="menu" aria-label="Principal">
+        <Link to="/" className="menu-marca"><Marca /></Link>
         {visiveis.map(({ rotulo, rota, icone: Icone }) => (
           <NavLink key={rota} to={rota} end className="menu-item">
             <Icone size={18} aria-hidden />

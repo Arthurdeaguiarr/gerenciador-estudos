@@ -1,24 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
-import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
-import { List, ListItem } from '@astryxdesign/core/List'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Text } from '@astryxdesign/core/Text'
-import { VStack } from '@astryxdesign/core/VStack'
 import { buscarDisponibilidade, type Horario } from '../api/disponibilidade'
 import { listarMaterias, type Materia } from '../api/materias'
 import * as api from '../api/metas'
 import type { Perfil } from '../api/perfil'
 import { CartaoMeta } from '../componentes/CartaoMeta'
 import { FormularioMeta } from '../componentes/FormularioMeta'
-import { Aviso } from '../componentes/Aviso'
+import { ResumoDoPlano } from '../componentes/ResumoDoPlano'
 import { Janela } from '../componentes/Janela'
 import { Carregando, Pagina } from '../componentes/Pagina'
-import { DIAS, diaEMes, hojeEmBrasilia, inicioDaSemana, somarDias } from '../datas'
-import { duracao, paraTexto } from '../horas'
+import { diaEMes, hojeEmBrasilia, inicioDaSemana, somarDias } from '../datas'
 
 export function Metas({ perfil }: { perfil: Perfil | null }) {
   const semanaAtual = inicioDaSemana(hojeEmBrasilia())
@@ -114,9 +110,6 @@ type PropsPlano = {
 }
 
 function PlanoDaSemana({ semana, materias, horarios, perfil, executar, botaoNova }: PropsPlano) {
-  const pratica = semana.metas.reduce((soma, meta) => soma + meta.minutosPratica, 0)
-  const total = semana.metas.reduce((soma, meta) => soma + meta.minutosTeoria, pratica)
-
   if (materias.length === 0) {
     return (
       <EmptyState
@@ -136,36 +129,12 @@ function PlanoDaSemana({ semana, materias, horarios, perfil, executar, botaoNova
 
   return (
     <>
-      <VStack gap={3}>
-        {total > 0 && (
-          <Text type="large" hasTabularNumbers>
-            {duracao(total)} no total, com {Math.round((pratica / total) * 100)}% de prática
-            {perfil && ` (você quer ${perfil.percentualPratica}%)`}.
-          </Text>
-        )}
-        {horarios.length > 0 ? (
-          <Collapsible trigger="Seus horários de estudo" defaultIsOpen={false}>
-            <List density="compact">
-              {horarios.map((horario) => (
-                <ListItem
-                  key={`${horario.diaSemana}-${horario.inicioMinuto}`}
-                  label={`${DIAS[horario.diaSemana - 1]}, ${paraTexto(horario.inicioMinuto)} às ${paraTexto(horario.fimMinuto)}`}
-                />
-              ))}
-            </List>
-          </Collapsible>
-        ) : (
-          <Aviso
-            tipo="info" texto="Informe seus horários para distribuir as metas."
-            acao={<Button size="sm" label="Informar horários" href="/configuracao" />}
-          />
-        )}
-      </VStack>
-      <VStack gap={10}>
+      <ResumoDoPlano metas={semana.metas} horarios={horarios} perfil={perfil} />
+      <Grid columns={{ minWidth: 300, max: 2 }} gap={4}>
         {semana.metas.map((meta) => (
           <CartaoMeta key={meta.id} meta={meta} semanaInicio={semana.inicio} executar={executar} />
         ))}
-      </VStack>
+      </Grid>
     </>
   )
 }

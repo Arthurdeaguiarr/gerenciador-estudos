@@ -107,3 +107,38 @@
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
+
+/* O nome do app: dentro do menu quando cabe; senão, no topo da página. */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-accent);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.menu-marca,
+.topo-marca {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.menu-marca { padding: 0 14px 0 12px; }
+.menu-marca:focus-visible,
+.topo-marca:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.topo-marca { display: none; }
+
+@media (max-width: 959px) {
+  .menu-marca { display: none; }
+  .topo-marca {
+    display: flex;
+    width: fit-content;
+    max-width: 960px;
+    padding-top: 12px;
+  }
+}

@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useImperativeAlertDialog } from '@astryxdesign/core/AlertDialog'
 import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
@@ -77,6 +79,7 @@ export function Sessoes() {
   }
 
   const ativas = materias.filter((materia) => !materia.arquivadaEm)
+  const dias = [...new Set(lista.sessoes.map(diaDa))] // na ordem da lista, sem repetir
   const temAtividade = ativas.some((materia) => materia.atividades.length > 0)
 
   return (
@@ -115,26 +118,41 @@ export function Sessoes() {
         {lista.sessoes.length === 0 ? (
           <Text as="p" color="secondary">Nenhuma sessão nesta semana.</Text>
         ) : (
-          <List hasDividers edge="flush">
-            {lista.sessoes.map((sessao) => (
-              <ListItem
-                key={sessao.id}
-                label={`${sessao.materia}: ${sessao.atividade}`}
-                description={
-                  <VStack>
-                    <Text type="supporting" hasTabularNumbers>{descreverHorario(sessao)}</Text>
-                    <Text type="supporting" hasTabularNumbers>{duracao(sessao.minutos ?? 0)} de {nomeDoTipo(sessao.tipo).toLowerCase()}</Text>
+          <VStack gap={4}>
+            {dias.map((dia) => {
+              const doDia = lista.sessoes.filter((sessao) => diaDa(sessao) === dia)
+              const total = doDia.reduce((soma, sessao) => soma + (sessao.minutos ?? 0), 0)
+              return (
+                <Card key={dia} padding={5}>
+                  <VStack gap={2}>
+                    <HStack justify="between" align="center" gap={2}>
+                      <Heading level={3}>{nomeDoDia(dia)}</Heading>
+                      <Text color="secondary" hasTabularNumbers>{duracao(total)}</Text>
+                    </HStack>
+                    <List hasDividers edge="flush">
+                      {doDia.map((sessao) => (
+                        <ListItem
+                          key={sessao.id}
+                          label={`${sessao.materia}: ${sessao.atividade}`}
+                          description={
+                            <Text type="supporting" hasTabularNumbers>
+                              {descreverHorario(sessao)}, {duracao(sessao.minutos ?? 0)} de {nomeDoTipo(sessao.tipo).toLowerCase()}
+                            </Text>
+                          }
+                          endContent={
+                            <HStack gap={1}>
+                              <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar sessão de ${sessao.atividade}`} onClick={() => setAberta(sessao)} />
+                              <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir sessão de ${sessao.atividade}`} onClick={() => excluir(sessao)} />
+                            </HStack>
+                          }
+                        />
+                      ))}
+                    </List>
                   </VStack>
-                }
-                endContent={
-                  <HStack gap={1}>
-                    <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar sessão de ${sessao.atividade}`} onClick={() => setAberta(sessao)} />
-                    <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir sessão de ${sessao.atividade}`} onClick={() => excluir(sessao)} />
-                  </HStack>
-                }
-              />
-            ))}
-          </List>
+                </Card>
+              )
+            })}
+          </VStack>
         )}
       </Secao>
 
@@ -160,8 +178,10 @@ export function Sessoes() {
   )
 }
 
+function diaDa(sessao: api.Sessao) {
+  return paraLocal(sessao.inicio).slice(0, 10)
+}
+
 function descreverHorario(sessao: api.Sessao) {
-  const [dia = '', inicio] = paraLocal(sessao.inicio).split('T')
-  const fim = sessao.fim && paraLocal(sessao.fim).split('T')[1]
-  return `${nomeDoDia(dia)}, ${inicio} às ${fim}`
+  return [sessao.inicio, sessao.fim].map((instante) => instante && paraLocal(instante).slice(11)).join(' às ')
 }

@@ -17,10 +17,12 @@ export type ResumoMateria = {
   metas: number
   alcancadas: number
 }
+export type DiaEstudado = { data: string; minutos: number }
 export type Dashboard = {
   inicio: string
   semanasSeguidas: number
   semanas: ResumoSemana[] // da mais antiga para a atual
+  dias: DiaEstudado[] // só os dias em que houve estudo
   materias: ResumoMateria[] // da mais estudada para a menos
 }
 

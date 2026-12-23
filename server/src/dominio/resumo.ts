@@ -1,5 +1,5 @@
 import { emBrasilia, inicioDaSemana, somarDias } from './datas.js'
-import { alcancou, somarPorMateria, type SessaoFeita } from './progresso.js'
+import { alcancou, duracaoEmMinutos, somarPorMateria, type SessaoFeita } from './progresso.js'
 
 type Sessao = SessaoFeita & { materia: string }
 type Meta = {
@@ -31,6 +31,18 @@ export function resumirSemanas(sessoes: Sessao[], metas: Meta[], inicio: string,
       alcancadas: planejadas.filter((m) => alcancou(m, realizado.get(m.materiaId) ?? NADA)).length,
     }
   })
+}
+
+// O tempo de cada dia em que houve estudo, em ordem. Dias sem estudo não aparecem.
+export function resumirDias(sessoes: SessaoFeita[]) {
+  const totais = new Map<string, number>()
+  for (const sessao of sessoes) {
+    const dia = emBrasilia(sessao.inicio).data
+    totais.set(dia, (totais.get(dia) ?? 0) + duracaoEmMinutos(sessao))
+  }
+  return [...totais]
+    .map(([data, minutos]) => ({ data, minutos }))
+    .sort((a, b) => a.data.localeCompare(b.data))
 }
 
 // Uma linha por matéria, da mais estudada para a menos estudada.

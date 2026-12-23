@@ -1,7 +1,7 @@
 import { Text } from '@astryxdesign/core/Text'
 import { Tooltip } from '@astryxdesign/core/Tooltip'
-import type { ResumoMateria, ResumoSemana } from '../api/dashboard'
-import { diaEMes } from '../datas'
+import type { DiaEstudado, ResumoMateria, ResumoSemana } from '../api/dashboard'
+import { DIAS, diaEMes, hojeEmBrasilia, somarDias } from '../datas'
 import '../estilos/graficos.css'
 import { duracao } from '../horas'
 
@@ -88,5 +88,41 @@ export function BarraDaMateria({ materia, maximo }: { materia: ResumoMateria; ma
         {materia.minutosTeoria > 0 && <i className="cor-teoria" style={{ width: largura(materia.minutosTeoria) }} />}
       </div>
     </Tooltip>
+  )
+}
+
+// De 0 (nada) a 4 (duas horas ou mais).
+function nivel(minutos: number) {
+  return [1, 30, 60, 120].filter((limite) => minutos >= limite).length
+}
+
+// Um quadrado por dia: as colunas são semanas e as linhas, os dias de domingo a sábado.
+export function Constancia({ inicio, semanas, dias }: { inicio: string; semanas: number; dias: DiaEstudado[] }) {
+  const hoje = hojeEmBrasilia()
+  const minutosPorDia = new Map(dias.map((dia) => [dia.data, dia.minutos]))
+  const datas = Array.from({ length: semanas * 7 }, (_, i) => somarDias(inicio, i))
+
+  return (
+    <div className="constancia">
+      <div className="constancia-nomes" aria-hidden>
+        {DIAS.map((nome) => <Text key={nome} type="supporting">{nome.slice(0, 3)}</Text>)}
+      </div>
+      <div className="constancia-dias" role="img" aria-label={`Você estudou em ${dias.length} dias do período.`}>
+        {datas.map((data) => {
+          const minutos = minutosPorDia.get(data) ?? 0
+          return (
+            <i
+              key={data} data-nivel={nivel(minutos)} data-futuro={data > hoje}
+              title={`${diaEMes(data)}: ${minutos > 0 ? duracao(minutos) : 'sem estudo'}`}
+            />
+          )
+        })}
+      </div>
+      <div className="constancia-legenda" aria-hidden>
+        <Text type="supporting">Menos</Text>
+        {[0, 1, 2, 3, 4].map((n) => <i key={n} data-nivel={n} />)}
+        <Text type="supporting">Mais</Text>
+      </div>
+    </div>
   )
 }

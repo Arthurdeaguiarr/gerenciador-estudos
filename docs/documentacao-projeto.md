@@ -1,5 +1,7 @@
 # Organizador de estudos com IA - Problema e requisitos
 
+Nome do app: **Cadência**
+
 Etapa 1 de 6 · 22/12/2026
 
 ## Problema

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { CalendarCheck, Clock, Hammer, Target, type LucideIcon } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -13,8 +15,8 @@ import { VStack } from '@astryxdesign/core/VStack'
 import { buscarDashboard, type Dashboard as Dados, type ResumoMateria, type ResumoSemana } from '../api/dashboard'
 import type { Perfil } from '../api/perfil'
 import { Aviso } from '../componentes/Aviso'
-import { BarraDaMateria, ColunasPorSemana, Legenda } from '../componentes/Graficos'
-import { Carregando, Pagina, Secao } from '../componentes/Pagina'
+import { BarraDaMateria, ColunasPorSemana, Constancia, Legenda } from '../componentes/Graficos'
+import { Carregando, Pagina } from '../componentes/Pagina'
 import { diaEMes } from '../datas'
 import { duracao } from '../horas'
 
@@ -77,20 +79,20 @@ function Conteudo({ dados, perfil }: { dados: Dados; perfil: Perfil | null }) {
 
   return (
     <>
-      <Grid columns={{ minWidth: 150, max: 4 }} gap={3}>
-        <Numero titulo="Tempo de estudo" valor={duracao(total)} detalhe={`${duracao(Math.round(total / semanas.length))} por semana, em média`} />
+      <Grid columns={{ minWidth: 150, max: 4 }} gap={6}>
+        <Numero icone={Clock} titulo="Tempo de estudo" valor={duracao(total)} detalhe={`${duracao(Math.round(total / semanas.length))} por semana, em média`} />
         <Numero
-          titulo="Metas alcançadas"
+          icone={Target} titulo="Metas alcançadas"
           valor={metas > 0 ? `${somar('alcancadas')} de ${metas}` : 'Sem metas'}
           detalhe={metas > 0 ? `${Math.round((somar('alcancadas') / metas) * 100)}% das metas do período` : 'Crie uma meta para acompanhar'}
         />
         <Numero
-          titulo="Prática"
+          icone={Hammer} titulo="Prática"
           valor={total > 0 ? `${Math.round((pratica / total) * 100)}%` : '0%'}
           detalhe={perfil ? `Você quer ${perfil.percentualPratica}%` : `${duracao(pratica)} no total`}
         />
         <Numero
-          titulo="Dias de estudo"
+          icone={CalendarCheck} titulo="Dias de estudo"
           valor={String(dias)}
           detalhe={semanasSeguidas === 1 ? '1 semana seguida' : `${semanasSeguidas} semanas seguidas`}
         />
@@ -106,19 +108,27 @@ function Conteudo({ dados, perfil }: { dados: Dados; perfil: Perfil | null }) {
         </VStack>
       </Card>
 
-      <Card padding={5}>
-        <VStack gap={4}>
-          <HStack justify="between" align="center" wrap="wrap" gap={2}>
-            <Heading level={2}>Por matéria</Heading>
-            <Legenda comPlanejado={false} />
-          </HStack>
-          <VStack gap={5}>
-            {materias.map((materia) => <LinhaDaMateria key={materia.materiaId} materia={materia} maximo={maximo} />)}
+      <Grid columns={{ minWidth: 300, max: 2 }} gap={4}>
+        <Card padding={5} height="100%">
+          <VStack gap={4}>
+            <Heading level={2}>Constância</Heading>
+            <Constancia inicio={dados.inicio} semanas={semanas.length} dias={dados.dias} />
           </VStack>
-        </VStack>
-      </Card>
+        </Card>
+        <Card padding={5} height="100%">
+          <VStack gap={4}>
+            <HStack justify="between" align="center" wrap="wrap" gap={2}>
+              <Heading level={2}>Por matéria</Heading>
+              <Legenda comPlanejado={false} />
+            </HStack>
+            <VStack gap={5}>
+              {materias.map((materia) => <LinhaDaMateria key={materia.materiaId} materia={materia} maximo={maximo} />)}
+            </VStack>
+          </VStack>
+        </Card>
+      </Grid>
 
-      <Secao titulo="Semana a semana">
+      <Collapsible trigger="Ver os números de cada semana" defaultIsOpen={false}>
         <Table
           data={[...semanas].reverse()} // a mais nova primeiro
           idKey="inicio"
@@ -133,20 +143,23 @@ function Conteudo({ dados, perfil }: { dados: Dados; perfil: Perfil | null }) {
             ...(temEspaco ? [{ key: 'diasEstudados', header: 'Dias', renderCell: (s: ResumoSemana) => s.diasEstudados }] : []),
           ]}
         />
-      </Secao>
+      </Collapsible>
     </>
   )
 }
 
-function Numero({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
+type PropsNumero = { icone: LucideIcon; titulo: string; valor: string; detalhe: string }
+
+function Numero({ icone: Icone, titulo, valor, detalhe }: PropsNumero) {
   return (
-    <Card padding={4} height="100%">
-      <VStack gap={1}>
-        <Text color="secondary">{titulo}</Text>
+    <VStack gap={2} align="center" style={{ textAlign: 'center' }}>
+      <span className="numero-icone"><Icone size={20} aria-hidden /></span>
+      <VStack align="center">
         <Text type="display-3" weight="semibold">{valor}</Text>
+        <Text weight="semibold">{titulo}</Text>
         <Text type="supporting">{detalhe}</Text>
       </VStack>
-    </Card>
+    </VStack>
   )
 }
 

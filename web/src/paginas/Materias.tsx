@@ -3,9 +3,9 @@ import { Plus } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
 import { List, ListItem } from '@astryxdesign/core/List'
-import { VStack } from '@astryxdesign/core/VStack'
 import { ErroApi } from '../api/cliente'
 import * as api from '../api/materias'
 import { CartaoMateria } from '../componentes/CartaoMateria'
@@ -76,11 +76,11 @@ export function Materias() {
         />
       )}
 
-      <VStack gap={10}>
+      <Grid columns={{ minWidth: 300, max: 2 }} gap={4}>
         {ativas.map((materia) => (
           <CartaoMateria key={materia.id} materia={materia} executar={executar} />
         ))}
-      </VStack>
+      </Grid>
 
       {arquivadas.length > 0 && (
         <Collapsible trigger={`Arquivadas (${arquivadas.length})`} defaultIsOpen={false}>

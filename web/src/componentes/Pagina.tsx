@@ -5,6 +5,7 @@ import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Aviso } from './Aviso'
+import { NOME_DO_APP } from './Marca'
 
 type Props = {
   titulo: string
@@ -18,7 +19,7 @@ type Props = {
 export function Pagina({ titulo, descricao, acoes, largura = 960, children }: Props) {
   return (
     <VStack gap={8} maxWidth={largura} width="100%" paddingBlock={6} style={{ marginInline: 'auto' }}>
-      <title>{`${titulo} | Organizador de estudos`}</title>
+      <title>{`${titulo} | ${NOME_DO_APP}`}</title>
       <HStack gap={4} wrap="wrap" justify="between" align="center">
         <VStack gap={1}>
           <Heading level={1}>{titulo}</Heading>

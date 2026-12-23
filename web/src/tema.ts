@@ -18,5 +18,15 @@ export const temaEstudos = defineTheme({
     '--color-background-card': ['#FFFFFF', '#18212B'],
     '--color-background-popover': ['#FFFFFF', '#1E2935'],
     '--color-background-muted': ['#E6EDF6', '#233040'],
+    '--color-border-emphasized': ['#C6D2E0', '#46586B'], // bordas dos campos e fundo das barras
+
+    // Títulos maiores e cantos mais redondos, para combinar com o menu.
+    '--text-heading-1-size': '32px',
+    '--text-heading-1-leading': '1.2',
+    '--radius-container': '20px',
+    '--radius-element': '12px',
+  },
+  components: {
+    button: { base: { borderRadius: '999px' } },
   },
 })

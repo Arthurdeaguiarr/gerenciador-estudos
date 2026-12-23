@@ -8,7 +8,7 @@ import {
 import { cabeEm } from '../../dominio/horarios.js'
 import { livresNoDia } from '../../dominio/plano.js'
 import { alcancou, semanasSeguidas, somarPorMateria } from '../../dominio/progresso.js'
-import { resumirMaterias, resumirSemanas } from '../../dominio/resumo.js'
+import { resumirDias, resumirMaterias, resumirSemanas } from '../../dominio/resumo.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import { listarFeitas } from '../sessoes/sessoes.servico.js'
 import * as repositorio from './metas.repositorio.js'
@@ -137,6 +137,7 @@ export async function dashboard(usuarioId: number, quantas: number) {
     inicio,
     semanasSeguidas: semanasSeguidas(ano.sessoes, hoje),
     semanas: resumirSemanas(sessoes, metas, inicio, quantas),
+    dias: resumirDias(sessoes),
     materias: resumirMaterias(sessoes, metas),
   }
 }

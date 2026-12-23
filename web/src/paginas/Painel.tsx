@@ -12,39 +12,58 @@ import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import type { Usuario } from '../api/auth'
+import { listarMaterias, type Materia } from '../api/materias'
 import * as api from '../api/metas'
+import { listarSessoes, type Sessao } from '../api/sessoes'
 import { AgendaSemana, type BlocoDaAgenda } from '../componentes/AgendaSemana'
 import { Aviso } from '../componentes/Aviso'
+import { ContinuarEstudando } from '../componentes/ContinuarEstudando'
 import { Carregando, Pagina, Secao } from '../componentes/Pagina'
-import { nomeDoTipo } from '../componentes/SeletorTipo'
-import { diaEMes, hojeEmBrasilia, inicioDaSemana, nomeDoDia, somarDias } from '../datas'
-import { duracao, paraTexto } from '../horas'
+import { DetalhesDoDia } from '../componentes/DetalhesDoDia'
+import { Arco, DiasDaSemana } from '../componentes/ResumoSemana'
+import { diaEMes, hojeEmBrasilia, inicioDaSemana, paraLocal, somarDias } from '../datas'
+import { duracao } from '../horas'
 
-type Historico = Awaited<ReturnType<typeof api.buscarHistorico>>
+type Dados = {
+  semana: api.Semana
+  historico: Awaited<ReturnType<typeof api.buscarHistorico>>
+  materias: Materia[]
+  sessoes: Sessao[] // desta semana
+  anteriores: Sessao[] // da semana passada
+  emAndamento: Sessao | null
+}
 
 export function Painel({ usuario }: { usuario: Usuario }) {
   const inicio = inicioDaSemana(hojeEmBrasilia())
-  const [semana, setSemana] = useState<api.Semana>()
-  const [historico, setHistorico] = useState<Historico>()
+  const [dia, setDia] = useState(hojeEmBrasilia()) // o escolhido no calendário
+  const [dados, setDados] = useState<Dados>()
   const [erro, setErro] = useState('')
   const navegar = useNavigate()
 
   useEffect(() => {
-    Promise.all([api.prepararSemana(inicio), api.buscarHistorico()]).then(
-      ([daSemana, anteriores]) => {
-        setSemana(daSemana)
-        setHistorico(anteriores)
-      },
+    Promise.all([
+      api.prepararSemana(inicio),
+      api.buscarHistorico(),
+      listarMaterias(),
+      listarSessoes(inicio),
+      listarSessoes(somarDias(inicio, -7)),
+    ]).then(
+      ([semana, historico, materias, atual, passada]) =>
+        setDados({
+          semana, historico, materias,
+          sessoes: atual.sessoes, anteriores: passada.sessoes, emAndamento: atual.emAndamento,
+        }),
       (e: Error) => setErro(e.message),
     )
   }, [inicio])
 
   const titulo = `Olá, ${usuario.nome}`
   const descricao = `Semana de ${diaEMes(inicio)} a ${diaEMes(somarDias(inicio, 6))}`
-  if (!semana || !historico) {
+  if (!dados) {
     return <Pagina titulo={titulo} descricao={descricao}><Carregando erro={erro} /></Pagina>
   }
 
+  const { semana, historico, materias, sessoes, anteriores, emAndamento } = dados
   const blocos: BlocoDaAgenda[] = semana.metas
     .flatMap((meta) => meta.blocos.map((bloco) => ({ ...bloco, materia: meta.materia })))
     .sort((a, b) => a.data.localeCompare(b.data) || a.inicioMinuto - b.inicioMinuto)
@@ -79,10 +98,24 @@ export function Painel({ usuario }: { usuario: Usuario }) {
         />
       )}
 
-      <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
-        <ResumoDaSemana semana={semana} />
-        <ProximoEstudo bloco={blocos.find((bloco) => bloco.futuro && bloco.disponivel)} />
-      </Grid>
+      <Card padding={6}>
+        <VStack gap={8}>
+          <DiasDaSemana inicio={inicio} sessoes={sessoes} escolhido={dia} aoEscolher={setDia} />
+          <Grid columns={{ minWidth: 260, max: 2 }} gap={8} align="start">
+            <ResumoDaSemana semana={semana} />
+            {emAndamento && dia === hojeEmBrasilia() ? (
+              <EstudandoAgora sessao={emAndamento} />
+            ) : (
+              <DetalhesDoDia
+                dia={dia} sessoes={sessoes} blocos={blocos}
+                proximo={blocos.find((bloco) => bloco.futuro && bloco.disponivel)}
+              />
+            )}
+          </Grid>
+        </VStack>
+      </Card>
+
+      {!emAndamento && <ContinuarEstudando materias={materias} sessoes={[...sessoes, ...anteriores]} />}
 
       {blocos.length > 0 && (
         <Secao titulo="Agenda" acoes={<Button size="sm" variant="ghost" label="Ajustar horários" href="/metas" />}>
@@ -106,41 +139,35 @@ function ResumoDaSemana({ semana }: { semana: api.Semana }) {
   const alcancadas = semana.metas.filter((meta) => meta.alcancada).length
 
   return (
-    <Card padding={5} height="100%">
-      <VStack gap={2}>
-        <Heading level={2}>Estudado nesta semana</Heading>
-        <Text type="display-2" hasTabularNumbers>{duracao(realizado)}</Text>
+    <VStack gap={2} align="center">
+      <Arco feito={realizado} total={planejado}>
+        <Heading level={2}>Estudo da semana</Heading>
+        <span className="arco-numero">{duracao(realizado)}</span>
         <Text color="secondary" hasTabularNumbers>
-          {semana.metas.length === 0
-            ? 'Sem metas nesta semana'
-            : `${duracao(planejado)} planejadas. ${alcancadas} de ${semana.metas.length} ${semana.metas.length === 1 ? 'meta alcançada' : 'metas alcançadas'}.`}
+          {planejado > 0 ? `de ${duracao(planejado)} planejadas` : 'sem metas nesta semana'}
         </Text>
-      </VStack>
-    </Card>
+      </Arco>
+      {semana.metas.length > 0 && (
+        <Text color="secondary" hasTabularNumbers>
+          {alcancadas} de {semana.metas.length} {semana.metas.length === 1 ? 'meta alcançada' : 'metas alcançadas'}
+        </Text>
+      )}
+    </VStack>
   )
 }
 
-function ProximoEstudo({ bloco }: { bloco?: BlocoDaAgenda }) {
+function EstudandoAgora({ sessao }: { sessao: Sessao }) {
   return (
-    <Card padding={5} height="100%">
-      <VStack gap={3}>
-        <Heading level={2}>Próximo estudo</Heading>
-        {bloco ? (
-          <VStack gap={0.5}>
-            <Text type="large" weight="semibold">{bloco.materia}, {nomeDoTipo(bloco.tipo).toLowerCase()}</Text>
-            <Text color="secondary" hasTabularNumbers>
-              {bloco.data === hojeEmBrasilia() ? 'Hoje' : nomeDoDia(bloco.data)}, {paraTexto(bloco.inicioMinuto)} às {paraTexto(bloco.fimMinuto)}
-            </Text>
-          </VStack>
-        ) : (
-          <Text as="p" color="secondary">Nenhum horário marcado para o resto da semana.</Text>
-        )}
-        <HStack gap={2} wrap="wrap">
-          <Button variant="primary" label="Registrar estudo" href="/sessoes" />
-          {!bloco && <Button label="Distribuir as metas" href="/metas" />}
-        </HStack>
+    <VStack gap={3}>
+      <Heading level={2}>Estudando agora</Heading>
+      <VStack gap={0.5}>
+        <Text type="large" weight="semibold">{sessao.materia}</Text>
+        <Text color="secondary">{sessao.atividade}, desde {paraLocal(sessao.inicio).slice(11)}</Text>
       </VStack>
-    </Card>
+      <HStack>
+        <Button variant="primary" label="Ver o cronômetro" href="/sessoes" />
+      </HStack>
+    </VStack>
   )
 }
 

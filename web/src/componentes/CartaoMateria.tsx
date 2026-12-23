@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Archive, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useImperativeAlertDialog } from '@astryxdesign/core/AlertDialog'
 import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -50,47 +51,49 @@ export function CartaoMateria({ materia, executar }: Props) {
 
   return (
     <>
-      <VStack as="section" aria-label={materia.nome} gap={3}>
-        <HStack gap={2} justify="between" align="center">
-          <Heading level={2}>{materia.nome}</Heading>
-          <HStack gap={1}>
-            <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Renomear ${materia.nome}`} onClick={() => setAberto('nome')} />
-            <IconButton
-              variant="ghost" icon={<Icon icon={Archive} />} label={`Arquivar ${materia.nome}`}
-              onClick={() => enviar(() => executar(() => api.atualizarMateria(materia.id, { arquivada: true })))}
-            />
-          </HStack>
-        </HStack>
-        <Aviso tipo="error" texto={erro} />
-
-        {materia.atividades.length === 0 ? (
-          <Text as="p" color="secondary">Adicione uma atividade para poder registrar estudo.</Text>
-        ) : (
-          <List hasDividers edge="flush">
-            {materia.atividades.map((atividade) => (
-              <ListItem
-                key={atividade.id}
-                label={atividade.nome}
-                description={nomeDoTipo(atividade.tipo)}
-                endContent={
-                  <HStack gap={1}>
-                    <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar ${atividade.nome}`} onClick={() => setAberto(atividade)} />
-                    <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir ${atividade.nome}`} onClick={() => excluir(atividade)} />
-                  </HStack>
-                }
+      <Card role="region" aria-label={materia.nome} padding={5} height="100%">
+        <VStack gap={3}>
+          <HStack gap={2} justify="between" align="center">
+            <Heading level={2}>{materia.nome}</Heading>
+            <HStack gap={1}>
+              <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Renomear ${materia.nome}`} onClick={() => setAberto('nome')} />
+              <IconButton
+                variant="ghost" icon={<Icon icon={Archive} />} label={`Arquivar ${materia.nome}`}
+                onClick={() => enviar(() => executar(() => api.atualizarMateria(materia.id, { arquivada: true })))}
               />
-            ))}
-          </List>
-        )}
-        <HStack>
-          <Button
-            size="sm" icon={<Icon icon={Plus} />} label={`Adicionar atividade em ${materia.nome}`}
-            onClick={() => setAberto('nova')}
-          >
-            Adicionar atividade
-          </Button>
-        </HStack>
-      </VStack>
+            </HStack>
+          </HStack>
+          <Aviso tipo="error" texto={erro} />
+
+          {materia.atividades.length === 0 ? (
+            <Text as="p" color="secondary">Adicione uma atividade para poder registrar estudo.</Text>
+          ) : (
+            <List hasDividers edge="flush">
+              {materia.atividades.map((atividade) => (
+                <ListItem
+                  key={atividade.id}
+                  label={atividade.nome}
+                  description={nomeDoTipo(atividade.tipo)}
+                  endContent={
+                    <HStack gap={1}>
+                      <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar ${atividade.nome}`} onClick={() => setAberto(atividade)} />
+                      <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir ${atividade.nome}`} onClick={() => excluir(atividade)} />
+                    </HStack>
+                  }
+                />
+              ))}
+            </List>
+          )}
+          <HStack>
+            <Button
+              size="sm" icon={<Icon icon={Plus} />} label={`Adicionar atividade em ${materia.nome}`}
+              onClick={() => setAberto('nova')}
+            >
+              Adicionar atividade
+            </Button>
+          </HStack>
+        </VStack>
+      </Card>
 
       {aberto === 'nome' && (
         <Janela titulo="Renomear matéria" aoFechar={fechar}>

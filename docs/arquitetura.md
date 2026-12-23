@@ -21,7 +21,7 @@ organizador-estudos/
 │       ├── paginas/           # Login, Cadastro, Configuracao, PrimeirosPassos, Metas, Painel, Dashboard, Materias, Sessoes, Agente, Conta
 │       ├── componentes/
 │       ├── api/               # chamadas ao servidor
-│       ├── estilos/           # CSS do menu flutuante e dos gráficos
+│       ├── estilos/           # CSS do menu, dos gráficos e dos destaques
 │       ├── tema.ts            # cores do app sobre o tema do Astryx
 │       └── main.tsx
 └── server/
@@ -66,7 +66,8 @@ O `dominio/` é o primeiro lugar a testar: não precisa de banco.
 7. **Conversa sem tabela nova:** o navegador envia as últimas 10 mensagens. O servidor aceita só texto de usuário e de assistente.
 8. **IA: API da Anthropic, modelo `claude-opus-5-6`.** Só `modulos/agente/ia.ts` conhece o fornecedor. O modelo pode ser trocado por `IA_MODELO` no `.env`. Sem chave, o agente responde 503 e o resto do app funciona.
 9. **Horário perdido:** um bloco futuro que ficou fora dos horários livres continua no plano, marcado na tela, até o usuário ou o agente remarcar.
-10. **Interface com o design system Astryx** (`@astryxdesign/core`, tema neutro, ícones `lucide-react`). As telas usam os componentes e tokens dele, com CSS próprio só no menu flutuante e nos gráficos (`web/src/estilos/`). As cores são azul e branco e ficam em `web/src/tema.ts`, com valores para o modo claro e o escuro, que segue o sistema. As páginas são baixadas sob demanda.
+10. **Interface com o design system Astryx** (`@astryxdesign/core`, tema neutro, ícones `lucide-react`). As telas usam os componentes e tokens dele, com CSS próprio só no menu flutuante, nos gráficos e nos destaques (`web/src/estilos/`). As cores são azul e branco e ficam em `web/src/tema.ts`, com valores para o modo claro e o escuro, que segue o sistema. As páginas são baixadas sob demanda.
+11. **Organização das telas:** cada tela tem um destaque. O início mostra os dias da semana (escolher um mostra o que foi estudado e planejado nele), um arco com o progresso e as atividades recentes, que iniciam o cronômetro em um toque. Com o cronômetro rodando, a tela de sessões entra em modo foco. O dashboard vai do resumo ao detalhe: números, tempo por semana, constância por dia e matérias. A referência foi a organização do app Ziggur, sem usar a marca dele.
 
 ## Rotas da API
 
@@ -85,7 +86,7 @@ Todas começam com `/api` e, fora cadastro e login, exigem autenticação.
 | POST /semanas/:inicio/preparar | Cria o plano da semana nova | RF15 |
 | GET /semanas/:inicio | Painel: metas, blocos, realizado e alcançadas | RF15 a RF17 |
 | GET /semanas | Resumo das últimas 12 semanas, usado no aviso do painel | RF24 |
-| GET /dashboard (`?semanas=`) | Números e gráficos do período, de 1 a 52 semanas (padrão: 12) | RF18, RF26 |
+| GET /dashboard (`?semanas=`) | Números, gráficos e minutos por dia do período, de 1 a 52 semanas (padrão: 12) | RF18, RF26 |
 | POST /metas · PATCH, DELETE /metas/:id | Metas manuais | RF10 |
 | PUT /metas/:id/blocos | Troca os blocos futuros da meta; os que já começaram ficam | RF11 |
 | GET (`?semana=`), POST /sessoes · PATCH, DELETE /sessoes/:id | Registro de estudo | RF12, RF13 |

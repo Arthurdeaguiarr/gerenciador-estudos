@@ -1,0 +1,110 @@
+/* Os destaques das telas: a semana no início e o modo foco do cronômetro. */
+
+/* Os sete dias. Cheio = teve estudo; contorno = o dia escolhido. */
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.dias button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.dias button:hover { background: var(--color-accent-muted); }
+.dias button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+.dia {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dia[data-estudado='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.dias button[aria-pressed='true'] .dia {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* O arco de progresso, com os números por dentro. */
+.arco {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.arco svg {
+  display: block;
+  width: 100%;
+}
+.arco path {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.arco-fundo { stroke: var(--color-background-muted); }
+.arco-feito { stroke: var(--color-accent); }
+.arco-texto {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.arco-numero {
+  font-size: clamp(44px, 12vw, 60px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O modo foco. color-scheme: dark faz os componentes de dentro usarem as cores do tema
+   escuro, mesmo com o app no claro. */
+.foco {
+  color-scheme: dark;
+  --color-text-secondary: #b9cee3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: min(520px, 68dvh);
+  padding: 40px 20px;
+  border-radius: var(--radius-page);
+  background: #16304a;
+  text-align: center;
+}
+.foco-relogio {
+  color: #eaf2fa;
+  font-size: clamp(56px, 15vw, 128px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}

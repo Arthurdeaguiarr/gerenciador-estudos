@@ -44,6 +44,10 @@ test('soma o tempo e as metas por semana e por matéria, só do próprio usuári
       { inicio: '2026-12-13', minutosTeoria: 45, minutosPratica: 0, minutosPlanejados: 0, diasEstudados: 1, metas: 0, alcancadas: 0 },
       { inicio: '2026-12-20', minutosTeoria: 20, minutosPratica: 60, minutosPlanejados: 120, diasEstudados: 1, metas: 2, alcancadas: 1 },
     ],
+    dias: [
+      { data: '2026-12-19', minutos: 45 },
+      { data: '2026-12-21', minutos: 80 },
+    ],
     materias: [
       { materiaId: react.id, materia: 'React', minutosTeoria: 45, minutosPratica: 60, metas: 1, alcancadas: 1 },
       { materiaId: logica.id, materia: 'Lógica', minutosTeoria: 20, minutosPratica: 0, metas: 1, alcancadas: 0 },

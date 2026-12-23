@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Link, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from '@astryxdesign/core/AppShell'
 import type { Mensagem } from '../api/agente'
 import type { Usuario } from '../api/auth'
 import { buscarPerfil, type Perfil } from '../api/perfil'
 import { Painel } from '../paginas/Painel'
 import { PrimeirosPassos } from '../paginas/PrimeirosPassos'
+import { Marca } from './Marca'
 import { Navegacao } from './Navegacao'
 import { Carregando } from './Pagina'
 
@@ -44,6 +45,7 @@ export function AreaLogada({ usuario, aoAtualizar, aoSair }: Props) {
   return (
     <AppShell contentPadding={4} variant="wash" topNav={<Navegacao aoSair={aoSair} />} mobileNav={false}>
       <div className="area-com-menu">
+        <Link to="/" className="topo-marca"><Marca /></Link>
         <Suspense fallback={<Carregando />}>
           <Routes>
             <Route path="/" element={inicio} />
