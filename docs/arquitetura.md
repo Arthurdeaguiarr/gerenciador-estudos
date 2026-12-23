@@ -18,7 +18,7 @@ organizador-estudos/
 ├── docs/                      # documentação e diagramas
 ├── web/
 │   └── src/
-│       ├── paginas/           # Login, Cadastro, Configuracao, Painel, Materias, Sessoes
+│       ├── paginas/           # Login, Cadastro, Configuracao, Metas, Painel, Materias, Sessoes
 │       ├── componentes/
 │       ├── api/               # chamadas ao servidor
 │       └── main.tsx
@@ -81,7 +81,7 @@ Todas começam com `/api` e, fora cadastro e login, exigem autenticação.
 | GET /semanas/:inicio | Painel: metas, blocos, realizado e alcançadas | RF15 a RF17 |
 | GET /semanas | Histórico e constância | RF18 |
 | POST /metas · PATCH, DELETE /metas/:id | Metas manuais | RF10 |
-| PUT /metas/:id/blocos | Distribuir a meta nos horários | RF11 |
+| PUT /metas/:id/blocos | Troca os blocos futuros da meta; os que já começaram ficam | RF11 |
 | GET, POST /sessoes · PATCH, DELETE /sessoes/:id | Registro de estudo | RF12, RF13 |
 | POST /sessoes/cronometro · POST /sessoes/:id/encerrar | Cronômetro | RF14 |
 | POST /agente/mensagens | Conversa com o agente | RF19, RF20, RF22 a RF25 |
@@ -97,7 +97,7 @@ Formato único: `{ "erro": { "codigo": "...", "mensagem": "..." } }`
 | 400 | Dados inválidos |
 | 401 | Sem login |
 | 404 | Não existe ou é de outro usuário |
-| 409 | Sessão sobreposta, atividade com sessões, proposta vencida |
+| 409 | E-mail já cadastrado, sessão sobreposta, atividade com sessões, matéria ou meta repetida, configuração incompleta, proposta vencida |
 | 429 | Limite de tentativas ou de chamadas à IA |
 | 503 | IA indisponível: a tela oferece a edição manual |
 
@@ -146,7 +146,7 @@ A IA recebe matérias, horários, metas e o objetivo de estudo. Não recebe nome
 1. Esqueleto: `web`, `server`, Prisma e a primeira migração.
 2. Cadastro, login e autenticação.
 3. Matérias, atividades e disponibilidade.
-4. Metas, sessões e painel (o app já funciona sem IA).
+4. O app já funciona sem IA, em três partes: perguntas iniciais e metas; sessões; painel.
 5. Agente, propostas e replanejamento.
 
 ## Ainda em aberto

@@ -11,7 +11,8 @@ Requisitos: Node.js 22.12 ou mais novo (24 ou superior também serve) e MySQL 8.
 # Terminal 1: servidor
 cd server
 npm install
-cp .env.example .env   # depois, troque os valores
+cp .env.example .env   # depois, preencha os valores
+npx prisma migrate dev # cria o banco e as tabelas
 npm run db:generate
 npm run dev
 
@@ -22,6 +23,7 @@ npm run dev
 ```
 
 A interface abre em http://localhost:5173. Para testar o servidor: `npm test` em `server`.
+Os testes criam e usam um banco separado, com o sufixo `_teste`.
 
 ## Documentação
 

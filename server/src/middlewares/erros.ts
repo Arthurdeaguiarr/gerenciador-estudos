@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
+import { z } from 'zod'
 
 // Erro previsto: os serviços lançam, e o tratador abaixo transforma em resposta.
 export class ErroApp extends Error {
@@ -20,6 +21,13 @@ export function rotaNaoEncontrada() {
 export function tratarErros(erro: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (erro instanceof ErroApp) {
     res.status(erro.status).json({ erro: { codigo: erro.codigo, mensagem: erro.message } })
+    return
+  }
+
+  // As rotas validam com esquema.parse(), que lança ZodError. Basta o primeiro problema.
+  if (erro instanceof z.ZodError) {
+    const mensagem = erro.issues[0]?.message ?? 'Dados inválidos.'
+    res.status(400).json({ erro: { codigo: 'DADOS_INVALIDOS', mensagem } })
     return
   }
 

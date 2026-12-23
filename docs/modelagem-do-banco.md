@@ -42,6 +42,8 @@ erDiagram
 4. **Sessão ligada à atividade.** A matéria e o tipo vêm da atividade, sem repetir dados.
 5. **Horário recorrente em minutos.** "Segunda às 19h30" é `dia_semana = 2` e `inicio_minuto = 1170`, no horário de Brasília (1 = domingo, 7 = sábado). Só os instantes (sessões e registros) são salvos em UTC.
 6. **Duração em minutos inteiros.** Evita erro de arredondamento com horas decimais.
+7. **Nome de matéria único, mesmo arquivada.** Ao tentar criar uma matéria com o nome de uma arquivada, o app oferece desarquivar a existente.
+8. **Sessão que passa da meia-noite de sábado** conta inteira na semana em que começou.
 
 ## Regras que ficam no código
 
@@ -58,7 +60,7 @@ erDiagram
 
 ## Exclusões
 
-- Uma atividade com sessões não pode ser excluída (`Restrict`). Isso preserva o histórico.
+- Uma atividade com sessões não pode ser excluída (`Restrict`) nem mudar de tipo (regra no código). Isso preserva o histórico.
 - Para excluir a conta, o código apaga primeiro as sessões do usuário e depois o usuário, na mesma transação. O restante é apagado em cascata.
 
 ## Fica para depois

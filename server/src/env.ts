@@ -5,6 +5,7 @@ import { z } from 'zod'
 const esquema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().startsWith('mysql://'),
+  JWT_SECRET: z.string().min(32),
 })
 
 const resultado = esquema.safeParse(process.env)

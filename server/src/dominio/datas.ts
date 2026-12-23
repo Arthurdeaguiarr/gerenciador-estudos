@@ -1,0 +1,30 @@
+// Um dia do calendário é um texto "2026-12-23". Assim ele não muda conforme o fuso.
+// O banco (colunas DATE) usa Date à meia-noite UTC; as duas funções abaixo convertem.
+
+export function textoParaData(texto: string) {
+  return new Date(`${texto}T00:00:00Z`)
+}
+
+export function dataParaTexto(data: Date) {
+  return data.toISOString().slice(0, 10)
+}
+
+export function somarDias(texto: string, dias: number) {
+  const data = textoParaData(texto)
+  data.setUTCDate(data.getUTCDate() + dias)
+  return dataParaTexto(data)
+}
+
+// 1 = domingo ... 7 = sábado
+export function diaDaSemana(texto: string) {
+  return textoParaData(texto).getUTCDay() + 1
+}
+
+// O dia e o minuto que o relógio marca em Brasília em um dado instante.
+export function emBrasilia(instante: Date) {
+  const texto = instante.toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+  // O formato sueco é "2026-12-23 14:05:00", fácil de separar.
+  const [data = '', hora = ''] = texto.split(' ')
+  const [horas = 0, minutos = 0] = hora.split(':').map(Number)
+  return { data, minuto: horas * 60 + minutos }
+}
