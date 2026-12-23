@@ -4,11 +4,14 @@ import express from 'express'
 import { z } from 'zod'
 import { autenticar } from './middlewares/autenticacao.js'
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros.js'
-import { rotasDisponibilidade } from './modulos/agenda/agenda.rotas.js'
+import { rotasDisponibilidade, rotasIndisponibilidades } from './modulos/agenda/agenda.rotas.js'
+import { rotasAgente, rotasPropostas } from './modulos/agente/agente.rotas.js'
 import { rotasAuth, rotasUsuario } from './modulos/auth/auth.rotas.js'
-import { rotasMetas, rotasSemanas } from './modulos/metas/metas.rotas.js'
+import { rotasMetas } from './modulos/metas/metas.rotas.js'
+import { rotasDashboard, rotasSemanas } from './modulos/metas/semanas.rotas.js'
 import { rotasAtividades, rotasMaterias } from './modulos/materias/materias.rotas.js'
 import { rotasConfiguracao, rotasPerfil } from './modulos/perfil/perfil.rotas.js'
+import { rotasSessoes } from './modulos/sessoes/sessoes.rotas.js'
 
 // Mensagens de validação do Zod em português.
 z.config(z.locales.pt())
@@ -32,6 +35,11 @@ app.use('/api/perfil', rotasPerfil)
 app.use('/api/configuracao', rotasConfiguracao)
 app.use('/api/metas', rotasMetas)
 app.use('/api/semanas', rotasSemanas)
+app.use('/api/dashboard', rotasDashboard)
+app.use('/api/indisponibilidades', rotasIndisponibilidades)
+app.use('/api/sessoes', rotasSessoes)
+app.use('/api/agente', rotasAgente)
+app.use('/api/propostas', rotasPropostas)
 
 // Um endereço desconhecido em /api responde JSON, e não a página do React.
 app.use('/api', rotaNaoEncontrada)

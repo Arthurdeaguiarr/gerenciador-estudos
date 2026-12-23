@@ -1,7 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { Plus, X } from 'lucide-react'
+import { Button } from '@astryxdesign/core/Button'
+import { Divider } from '@astryxdesign/core/Divider'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { buscarDisponibilidade, salvarDisponibilidade, type Horario } from '../api/disponibilidade'
 import { DIAS } from '../datas'
 import { fimParaMinutos, paraMinutos, paraTexto } from '../horas'
+import { Aviso } from './Aviso'
+import { CampoHora } from './CamposDeTempo'
+import { erroSe, Formulario } from './Formulario'
+import { Carregando, Secao } from './Pagina'
 
 // Na tela, os horários ficam como texto, do jeito que o campo de hora usa.
 // A chave só serve para o React saber qual linha é qual.
@@ -28,7 +40,6 @@ export function FormularioHorarios() {
   const [linhas, setLinhas] = useState<Linha[]>()
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
-  const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
     buscarDisponibilidade().then(
@@ -37,92 +48,75 @@ export function FormularioHorarios() {
     )
   }, [])
 
-  if (!linhas) {
-    return <p role={erro ? 'alert' : 'status'}>{erro || 'Carregando…'}</p>
-  }
+  if (!linhas) return <Carregando erro={erro} />
 
   function mudar(novas: Linha[]) {
     setLinhas(novas)
     setAviso('')
   }
 
-  function alterar(chave: string, campo: 'inicio' | 'fim', valor: string) {
-    mudar(linhas!.map((linha) => (linha.chave === chave ? { ...linha, [campo]: valor } : linha)))
+  function alterar(chave: string, mudanca: Partial<Linha>) {
+    mudar(linhas!.map((linha) => (linha.chave === chave ? { ...linha, ...mudanca } : linha)))
   }
 
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault()
-    setErro('')
+  async function salvar() {
     setAviso('')
-    setSalvando(true)
-    try {
-      const salvos = await salvarDisponibilidade(linhas!.map(paraHorario))
-      setLinhas(salvos.map(paraLinha))
-      setAviso('Horários salvos.')
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Algo deu errado.')
-    }
-    setSalvando(false)
+    const salvos = await salvarDisponibilidade(linhas!.map(paraHorario))
+    setLinhas(salvos.map(paraLinha))
+    setAviso('Horários salvos.')
   }
 
   return (
-    <section>
-      <h2>Horários de estudo</h2>
-      <p>Informe quando você pode estudar. Estes horários se repetem toda semana.</p>
+    <Secao titulo="Horários de estudo">
+      <Text as="p" color="secondary">Quando você pode estudar. Estes horários se repetem toda semana.</Text>
 
-      <form onSubmit={salvar}>
-        {DIAS.map((nome, i) => {
-          const diaSemana = i + 1
-          return (
-            <fieldset key={nome} disabled={salvando}>
-              <legend>{nome}</legend>
-              {linhas
-                .filter((linha) => linha.diaSemana === diaSemana)
-                .map((linha) => (
-                  <div key={linha.chave} className="horario">
-                    <input
-                      type="time"
-                      aria-label={`${nome}, início`}
-                      value={linha.inicio}
-                      onChange={(e) => alterar(linha.chave, 'inicio', e.target.value)}
-                      required
-                    />
-                    <span>às</span>
-                    <input
-                      type="time"
-                      aria-label={`${nome}, fim`}
-                      value={linha.fim}
-                      onChange={(e) => alterar(linha.chave, 'fim', e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="secundario"
-                      aria-label={`Remover ${nome}, ${linha.inicio} às ${linha.fim}`}
-                      onClick={() => mudar(linhas.filter((outra) => outra !== linha))}
-                    >
-                      Remover
-                    </button>
-                  </div>
-                ))}
-              <button
-                type="button"
-                className="secundario"
-                aria-label={`Adicionar horário: ${nome}`}
-                onClick={() =>
-                  mudar([...linhas, { chave: crypto.randomUUID(), diaSemana, inicio: '', fim: '' }])
-                }
-              >
-                Adicionar horário
-              </button>
-            </fieldset>
-          )
-        })}
-
-        <p role="alert" className="erro">{erro}</p>
-        <p role="status">{aviso}</p>
-        <button disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar horários'}</button>
-      </form>
-    </section>
+      <Formulario
+        textoBotao="Salvar horários"
+        valido={linhas.every((linha) => linha.inicio && linha.fim)}
+        aoEnviar={salvar}
+      >
+        {(tentou) =>
+          DIAS.map((nome, i) => {
+            const diaSemana = i + 1
+            return (
+              <VStack key={nome} gap={2} role="group" aria-label={nome}>
+                {i > 0 && <Divider />}
+                <HStack justify="between" align="center">
+                  <Text weight="semibold">{nome}</Text>
+                  <Button
+                    variant="ghost" size="sm" label={`Adicionar horário: ${nome}`} icon={<Icon icon={Plus} />}
+                    onClick={() => mudar([...linhas, { chave: crypto.randomUUID(), diaSemana, inicio: '', fim: '' }])}
+                  >
+                    Adicionar
+                  </Button>
+                </HStack>
+                {linhas
+                  .filter((linha) => linha.diaSemana === diaSemana)
+                  .map((linha) => (
+                    <HStack key={linha.chave} gap={2} align="end">
+                      <CampoHora
+                        rotulo="Início" valor={linha.inicio}
+                        aoMudar={(inicio) => alterar(linha.chave, { inicio })}
+                        erro={erroSe(tentou && !linha.inicio, 'Informe a hora.')}
+                      />
+                      <CampoHora
+                        rotulo="Fim" valor={linha.fim}
+                        aoMudar={(fim) => alterar(linha.chave, { fim })}
+                        erro={erroSe(tentou && !linha.fim, 'Informe a hora.')}
+                      />
+                      <IconButton
+                        variant="ghost" icon={<Icon icon={X} />}
+                        label={`Remover ${nome}, ${linha.inicio} às ${linha.fim}`}
+                        onClick={() => mudar(linhas.filter((outra) => outra !== linha))}
+                      />
+                    </HStack>
+                  ))}
+              </VStack>
+            )
+          })
+        }
+      </Formulario>
+      <Aviso tipo="success" texto={aviso} />
+    </Secao>
   )
 }

@@ -1,20 +1,34 @@
 import { useState } from 'react'
+import { CalendarPlus, Pencil, Trash2 } from 'lucide-react'
+import { useImperativeAlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Button } from '@astryxdesign/core/Button'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import type { TipoAtividade } from '../api/materias'
 import * as api from '../api/metas'
-import { nomeDoDia } from '../datas'
-import { duracao, paraTexto } from '../horas'
+import { duracao } from '../horas'
+import { useEnvio } from '../useEnvio'
+import { Aviso } from './Aviso'
 import { EditorBlocos } from './EditorBlocos'
 import { FormularioMeta } from './FormularioMeta'
+import { Janela } from './Janela'
+import { ListaBlocos } from './ListaBlocos'
 
 type Props = {
   meta: api.Meta
   semanaInicio: string
-  // Faz a chamada, recarrega a semana e devolve true se deu certo.
-  executar: (acao: () => Promise<unknown>) => Promise<boolean>
+  executar: (acao: () => Promise<unknown>) => Promise<void> // faz a chamada e recarrega a semana
 }
 
 export function CartaoMeta({ meta, semanaInicio, executar }: Props) {
   const [aberto, setAberto] = useState<'meta' | 'horarios' | null>(null)
+  const { erro, enviar } = useEnvio()
+  const confirmacao = useImperativeAlertDialog()
+  const fechar = () => setAberto(null)
 
   function distribuido(tipo: TipoAtividade) {
     return meta.blocos
@@ -22,60 +36,64 @@ export function CartaoMeta({ meta, semanaInicio, executar }: Props) {
       .reduce((soma, bloco) => soma + bloco.fimMinuto - bloco.inicioMinuto, 0)
   }
 
-  async function salvarMinutos(minutos: api.Minutos) {
-    const salvou = await executar(() => api.atualizarMeta(meta.id, minutos))
-    if (salvou) setAberto(null)
-    return salvou
+  async function salvar(acao: () => Promise<unknown>) {
+    await executar(acao)
+    fechar()
   }
 
   function excluir() {
-    if (window.confirm(`Excluir a meta de "${meta.materia}" e os horários dela?`)) {
-      void executar(() => api.excluirMeta(meta.id))
-    }
+    confirmacao.show({
+      title: `Excluir a meta de ${meta.materia}?`,
+      description: 'Os horários marcados para ela também saem do plano. As sessões registradas ficam.',
+      actionLabel: 'Excluir',
+      cancelLabel: 'Cancelar',
+      onAction: () => {
+        confirmacao.hide()
+        void enviar(() => executar(() => api.excluirMeta(meta.id)))
+      },
+    })
   }
 
   return (
-    <li className="cartao">
-      <h2>{meta.materia}</h2>
-      <p>
-        Teoria: {duracao(distribuido('TEORIA'))} de {duracao(meta.minutosTeoria)} com horário marcado
-        <br />
-        Prática: {duracao(distribuido('PRATICA'))} de {duracao(meta.minutosPratica)} com horário marcado
-      </p>
-
-      <ul className="lista">
-        {meta.blocos.map((bloco) => (
-          <li key={bloco.id}>
-            {nomeDoDia(bloco.data)}, {paraTexto(bloco.inicioMinuto)} às {paraTexto(bloco.fimMinuto)}{' '}
-            <span className="falta">{bloco.tipo === 'TEORIA' ? 'Teoria' : 'Prática'}</span>
-          </li>
-        ))}
-      </ul>
+    <>
+      <VStack as="section" aria-label={meta.materia} gap={3}>
+        <HStack gap={2} justify="between" align="center">
+          <Heading level={2}>{meta.materia}</Heading>
+          <HStack gap={1}>
+            <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar meta de ${meta.materia}`} onClick={() => setAberto('meta')} />
+            <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir meta de ${meta.materia}`} onClick={excluir} />
+          </HStack>
+        </HStack>
+        <Aviso tipo="error" texto={erro} />
+        <VStack gap={0.5}>
+          {meta.minutosTeoria > 0 && <Text hasTabularNumbers>Teoria: {duracao(distribuido('TEORIA'))} de {duracao(meta.minutosTeoria)} com horário marcado</Text>}
+          {meta.minutosPratica > 0 && <Text hasTabularNumbers>Prática: {duracao(distribuido('PRATICA'))} de {duracao(meta.minutosPratica)} com horário marcado</Text>}
+        </VStack>
+        {meta.blocos.length > 0 && <ListaBlocos blocos={meta.blocos} />}
+        <HStack>
+          <Button
+            size="sm" icon={<Icon icon={CalendarPlus} />} label={`Distribuir ${meta.materia} nos horários`}
+            onClick={() => setAberto('horarios')}
+          >
+            Distribuir nos horários
+          </Button>
+        </HStack>
+      </VStack>
 
       {aberto === 'meta' && (
-        <FormularioMeta minutos={meta} aoSalvar={salvarMinutos} aoCancelar={() => setAberto(null)} />
+        <Janela titulo="Editar meta" descricao={meta.materia} aoFechar={fechar}>
+          <FormularioMeta minutos={meta} aoCancelar={fechar} aoSalvar={(minutos) => salvar(() => api.atualizarMeta(meta.id, minutos))} />
+        </Janela>
       )}
       {aberto === 'horarios' && (
-        <EditorBlocos
-          meta={meta}
-          semanaInicio={semanaInicio}
-          aoSalvar={(blocos) => executar(() => api.salvarBlocos(meta.id, blocos))}
-          aoFechar={() => setAberto(null)}
-        />
+        <Janela titulo="Distribuir nos horários" descricao={meta.materia} aoFechar={fechar}>
+          <EditorBlocos
+            meta={meta} semanaInicio={semanaInicio} aoFechar={fechar}
+            aoSalvar={(blocos) => salvar(() => api.salvarBlocos(meta.id, blocos))}
+          />
+        </Janela>
       )}
-      {aberto === null && (
-        <div className="horario">
-          <button className="secundario" aria-label={`Distribuir ${meta.materia} nos horários`} onClick={() => setAberto('horarios')}>
-            Distribuir nos horários
-          </button>
-          <button className="secundario" aria-label={`Editar meta de ${meta.materia}`} onClick={() => setAberto('meta')}>
-            Editar
-          </button>
-          <button className="secundario" aria-label={`Excluir meta de ${meta.materia}`} onClick={excluir}>
-            Excluir
-          </button>
-        </div>
-      )}
-    </li>
+      {confirmacao.element}
+    </>
   )
 }

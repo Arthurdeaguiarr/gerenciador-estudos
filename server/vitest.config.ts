@@ -15,6 +15,7 @@ export default defineConfig({
     fileParallelism: false, // os arquivos dividem o mesmo banco
     env: {
       DATABASE_URL: url.href,
+      ANTHROPIC_API_KEY: 'chave-falsa', // nenhum teste chama a IA de verdade
       JWT_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
     },
   },

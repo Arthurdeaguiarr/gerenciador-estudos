@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@astryxdesign/core/Button'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
+import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Icon } from '@astryxdesign/core/Icon'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { VStack } from '@astryxdesign/core/VStack'
 import { ErroApi } from '../api/cliente'
 import * as api from '../api/materias'
 import { CartaoMateria } from '../componentes/CartaoMateria'
-import { FormularioMateria } from '../componentes/FormularioMateria'
+import { FormularioNome } from '../componentes/FormularioNome'
+import { Aviso } from '../componentes/Aviso'
+import { Janela } from '../componentes/Janela'
+import { Carregando, Pagina } from '../componentes/Pagina'
+import { useEnvio } from '../useEnvio'
 
 // Compara como o banco: sem diferenciar maiúsculas nem acentos.
 function mesmoNome(a: string, b: string) {
@@ -11,86 +22,92 @@ function mesmoNome(a: string, b: string) {
 
 export function Materias() {
   const [materias, setMaterias] = useState<api.Materia[]>()
-  const [erro, setErro] = useState('')
+  const [erroAoCarregar, setErroAoCarregar] = useState('')
+  const [criando, setCriando] = useState(false)
   const [paraDesarquivar, setParaDesarquivar] = useState<api.Materia>()
+  const { erro, enviar } = useEnvio()
 
   useEffect(() => {
-    api.listarMaterias().then(setMaterias, (e: Error) => setErro(e.message))
+    api.listarMaterias().then(setMaterias, (e: Error) => setErroAoCarregar(e.message))
   }, [])
 
   async function executar(acao: () => Promise<unknown>) {
-    setErro('')
+    await acao()
+    setMaterias(await api.listarMaterias())
+  }
+
+  async function criar(nome: string) {
     setParaDesarquivar(undefined)
     try {
-      await acao()
-      setMaterias(await api.listarMaterias())
-      return true
+      await executar(() => api.criarMateria(nome))
+      setCriando(false)
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Algo deu errado.')
-      return false
+      if (e instanceof ErroApi && e.codigo === 'MATERIA_ARQUIVADA') {
+        setParaDesarquivar(materias?.find((m) => m.arquivadaEm && mesmoNome(m.nome, nome)))
+      }
+      throw e // o formulário mostra a mensagem
     }
   }
 
-  function criar(nome: string) {
-    return executar(async () => {
-      try {
-        await api.criarMateria(nome)
-      } catch (e) {
-        if (e instanceof ErroApi && e.codigo === 'MATERIA_ARQUIVADA') {
-          setParaDesarquivar(materias?.find((m) => m.arquivadaEm && mesmoNome(m.nome, nome)))
-        }
-        throw e // executar() mostra a mensagem
-      }
+  function desarquivar(materia: api.Materia) {
+    return enviar(async () => {
+      await executar(() => api.atualizarMateria(materia.id, { arquivada: false }))
+      setCriando(false)
     })
   }
 
-  function desarquivar(materia: api.Materia) {
-    return executar(() => api.atualizarMateria(materia.id, { arquivada: false }))
+  function abrirNova() {
+    setParaDesarquivar(undefined)
+    setCriando(true)
   }
 
+  const botaoNova = <Button variant="primary" label="Nova matéria" icon={<Icon icon={Plus} />} onClick={abrirNova} />
   const ativas = materias?.filter((materia) => !materia.arquivadaEm) ?? []
   const arquivadas = materias?.filter((materia) => materia.arquivadaEm) ?? []
 
   return (
-    <main>
-      <h1>Matérias</h1>
-      <FormularioMateria rotulo="Nova matéria ou curso" textoBotao="Adicionar" aoSalvar={criar} />
-
-      <div role="alert" className="erro">{erro}</div>
-      {paraDesarquivar && (
-        <button onClick={() => desarquivar(paraDesarquivar)}>
-          Desarquivar {paraDesarquivar.nome}
-        </button>
+    <Pagina titulo="Matérias" descricao="O que você estuda e as atividades de cada matéria." acoes={ativas.length > 0 && botaoNova}>
+      <Aviso tipo="error" texto={erro} />
+      {!materias && <Carregando erro={erroAoCarregar} />}
+      {materias && ativas.length === 0 && (
+        <EmptyState
+          headingLevel={2} title="Nenhuma matéria ainda" actions={botaoNova}
+          description="Adicione a primeira matéria ou curso que você está estudando."
+        />
       )}
 
-      {!materias && !erro && <p role="status">Carregando…</p>}
-      {materias && ativas.length === 0 && <p>Adicione a primeira matéria que você está estudando.</p>}
-
-      <ul className="lista">
+      <VStack gap={10}>
         {ativas.map((materia) => (
           <CartaoMateria key={materia.id} materia={materia} executar={executar} />
         ))}
-      </ul>
+      </VStack>
 
       {arquivadas.length > 0 && (
-        <details>
-          <summary>Arquivadas ({arquivadas.length})</summary>
-          <ul className="lista">
+        <Collapsible trigger={`Arquivadas (${arquivadas.length})`} defaultIsOpen={false}>
+          <List hasDividers>
             {arquivadas.map((materia) => (
-              <li key={materia.id} className="item">
-                <span>{materia.nome}</span>
-                <button
-                  className="secundario"
-                  aria-label={`Desarquivar ${materia.nome}`}
-                  onClick={() => desarquivar(materia)}
-                >
-                  Desarquivar
-                </button>
-              </li>
+              <ListItem
+                key={materia.id}
+                label={materia.nome}
+                endContent={
+                  <Button size="sm" label={`Desarquivar ${materia.nome}`} onClick={() => desarquivar(materia)}>
+                    Desarquivar
+                  </Button>
+                }
+              />
             ))}
-          </ul>
-        </details>
+          </List>
+        </Collapsible>
       )}
-    </main>
+
+      {criando && (
+        <Janela titulo="Nova matéria" aoFechar={() => setCriando(false)}>
+          <FormularioNome rotulo="Nome da matéria ou curso" textoBotao="Adicionar" aoSalvar={criar} aoCancelar={() => setCriando(false)} />
+          {paraDesarquivar && (
+            <Button label={`Desarquivar ${paraDesarquivar.nome}`} onClick={() => desarquivar(paraDesarquivar)} />
+          )}
+        </Janela>
+      )}
+    </Pagina>
   )
 }

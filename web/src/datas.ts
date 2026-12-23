@@ -27,3 +27,16 @@ export function diaEMes(texto: string) {
 export function nomeDoDia(texto: string) {
   return `${DIAS[new Date(`${texto}T00:00:00Z`).getUTCDay()]}, ${diaEMes(texto)}`
 }
+
+// O <input type="datetime-local"> usa "2026-12-23T19:30", sem fuso. Aqui ele é sempre
+// o horário de Brasília (-03:00 fixo: não há horário de verão desde 2019).
+export function paraInstante(local: string) {
+  return new Date(`${local}:00-03:00`).toISOString()
+}
+
+export function paraLocal(instante: string | Date) {
+  return new Date(instante)
+    .toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    .slice(0, 16)
+    .replace(' ', 'T')
+}

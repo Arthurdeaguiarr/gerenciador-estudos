@@ -1,40 +1,30 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import type { Atividade, DadosAtividade, TipoAtividade } from '../api/materias'
-import { Campo } from './Campo'
+import { erroSe, Formulario } from './Formulario'
+import { SeletorTipo } from './SeletorTipo'
 
 type Props = {
   atividade?: Atividade // presente ao editar, ausente ao criar
-  aoSalvar: (dados: DadosAtividade) => Promise<boolean> // true = salvou
+  aoSalvar: (dados: DadosAtividade) => Promise<unknown>
   aoCancelar: () => void
 }
 
 export function FormularioAtividade({ atividade, aoSalvar, aoCancelar }: Props) {
-  const [salvando, setSalvando] = useState(false)
-
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    const dados = new FormData(evento.currentTarget)
-    setSalvando(true)
-    const salvou = await aoSalvar({
-      nome: String(dados.get('nome')),
-      tipo: dados.get('tipo') as TipoAtividade,
-    })
-    setSalvando(false)
-    if (salvou) aoCancelar() // fecha o formulário
-  }
+  const [nome, setNome] = useState(atividade?.nome ?? '')
+  const [tipo, setTipo] = useState<TipoAtividade>(atividade?.tipo ?? 'TEORIA')
 
   return (
-    <form className="linha" onSubmit={enviar}>
-      <Campo rotulo="Atividade" name="nome" defaultValue={atividade?.nome} maxLength={150} required autoFocus />
-      <label className="campo">
-        Tipo
-        <select name="tipo" defaultValue={atividade?.tipo ?? 'TEORIA'}>
-          <option value="TEORIA">Teoria</option>
-          <option value="PRATICA">Prática</option>
-        </select>
-      </label>
-      <button disabled={salvando}>Salvar</button>
-      <button type="button" className="secundario" onClick={aoCancelar}>Cancelar</button>
-    </form>
+    <Formulario textoBotao="Salvar" valido={nome.trim() !== ''} aoEnviar={() => aoSalvar({ nome, tipo })} aoCancelar={aoCancelar}>
+      {(tentou) => (
+        <>
+          <TextInput
+            label="Atividade" htmlName="nome" hasAutoFocus value={nome} onChange={setNome}
+            status={erroSe(tentou && !nome.trim())}
+          />
+          <SeletorTipo valor={tipo} aoMudar={setTipo} />
+        </>
+      )}
+    </Formulario>
   )
 }

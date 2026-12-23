@@ -1,4 +1,4 @@
-import { prisma } from '../../banco.js'
+import { prisma, transacao, travarUsuario } from '../../banco.js'
 import type { Prisma, TipoAtividade } from '../../generated/prisma/client.js'
 
 export type Minutos = { minutosTeoria: number; minutosPratica: number }
@@ -68,7 +68,7 @@ export async function substituirBlocosFuturos(
   agora: { data: Date; minuto: number },
   blocos: NovoBloco[],
 ) {
-  await prisma.$transaction([
+  await transacao(() => prisma.$transaction([
     prisma.blocoPlanejado.deleteMany({
       where: {
         metaId,
@@ -80,5 +80,54 @@ export async function substituirBlocosFuturos(
       },
     }),
     prisma.blocoPlanejado.createMany({ data: blocos.map((bloco) => ({ ...bloco, metaId })) }),
-  ])
+  ]))
+}
+
+// A semana mais recente, antes desta, que tem metas de matérias ativas.
+export function buscarUltimaSemana(usuarioId: number, antesDe: Date) {
+  return prisma.metaSemanal.findFirst({
+    where: { semanaInicio: { lt: antesDe }, materia: { usuarioId, arquivadaEm: null } },
+    orderBy: { semanaInicio: 'desc' },
+    select: { semanaInicio: true },
+  })
+}
+
+export function listarAtivasDaSemana(usuarioId: number, semanaInicio: Date) {
+  return prisma.metaSemanal.findMany({
+    where: { semanaInicio, materia: { usuarioId, arquivadaEm: null } },
+    select: camposMeta,
+  })
+}
+
+export async function copiarPlano(
+  usuarioId: number,
+  semanaInicio: Date,
+  metas: (Minutos & { materiaId: number; blocos: NovoBloco[] })[],
+) {
+  await transacao(() => prisma.$transaction(async (tx) => {
+    // Com o usuário travado, uma segunda chamada simultânea espera a primeira e
+    // depois encontra a semana preenchida.
+    await travarUsuario(tx, usuarioId)
+    const existentes = await tx.metaSemanal.count({
+      where: { semanaInicio, materia: { usuarioId } },
+    })
+    if (existentes > 0) return
+
+    for (const { blocos, ...meta } of metas) {
+      await tx.metaSemanal.create({ data: { ...meta, semanaInicio, blocos: { create: blocos } } })
+    }
+  }))
+}
+
+export function listarDesde(usuarioId: number, inicio: Date, antesDe: Date) {
+  return prisma.metaSemanal.findMany({
+    where: { semanaInicio: { gte: inicio, lt: antesDe }, materia: { usuarioId } },
+    select: {
+      semanaInicio: true,
+      materiaId: true,
+      minutosTeoria: true,
+      minutosPratica: true,
+      materia: { select: { nome: true } },
+    },
+  })
 }

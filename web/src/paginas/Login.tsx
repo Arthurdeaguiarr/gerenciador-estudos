@@ -1,22 +1,38 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link } from '@astryxdesign/core/Link'
+import { Text } from '@astryxdesign/core/Text'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import { entrar, type Usuario } from '../api/auth'
-import { Campo } from '../componentes/Campo'
-import { FormularioConta } from '../componentes/FormularioConta'
+import { erroSe, Formulario } from '../componentes/Formulario'
+import { TelaDeEntrada } from '../componentes/TelaDeEntrada'
 
 export function Login({ aoEntrar }: { aoEntrar: (usuario: Usuario) => void }) {
-  async function enviar(dados: FormData) {
-    aoEntrar(await entrar({ email: String(dados.get('email')), senha: String(dados.get('senha')) }))
-  }
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
 
   return (
-    <FormularioConta
-      titulo="Entrar"
-      textoBotao="Entrar"
-      aoEnviar={enviar}
-      rodape={<>Ainda não tem conta? <Link to="/cadastro">Cadastre-se</Link></>}
-    >
-      <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required />
-      <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
-    </FormularioConta>
+    <TelaDeEntrada titulo="Entrar">
+      <Formulario
+        textoBotao="Entrar"
+        valido={email.includes('@') && senha !== ''}
+        aoEnviar={async () => aoEntrar(await entrar({ email, senha }))}
+      >
+        {(tentou) => (
+          <>
+            <TextInput
+              label="E-mail" type="email" htmlName="email" autoComplete="email"
+              value={email} onChange={setEmail}
+              status={erroSe(tentou && !email.includes('@'), 'Informe um e-mail válido.')}
+            />
+            <TextInput
+              label="Senha" type="password" htmlName="senha" autoComplete="current-password"
+              value={senha} onChange={setSenha}
+              status={erroSe(tentou && !senha)}
+            />
+          </>
+        )}
+      </Formulario>
+      <Text>Ainda não tem conta? <Link href="/cadastro" hasUnderline>Cadastre-se</Link></Text>
+    </TelaDeEntrada>
   )
 }

@@ -17,3 +17,14 @@ export async function entrarComo(nome: string) {
     .expect(201)
   return navegador
 }
+
+// Cria uma matéria com uma atividade de cada tipo.
+export async function criarMateria(navegador: Awaited<ReturnType<typeof entrarComo>>, nome: string) {
+  const { body: materia } = await navegador.post('/api/materias').send({ nome }).expect(201)
+  const criar = async (tipo: string) => {
+    const url = `/api/materias/${materia.id}/atividades`
+    const { body } = await navegador.post(url).send({ nome: tipo, tipo }).expect(201)
+    return body.id as number
+  }
+  return { id: materia.id as number, teoria: await criar('TEORIA'), pratica: await criar('PRATICA') }
+}

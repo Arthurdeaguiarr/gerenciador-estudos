@@ -1,21 +1,32 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Plus, X } from 'lucide-react'
+import { Button } from '@astryxdesign/core/Button'
+import { Divider } from '@astryxdesign/core/Divider'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { Selector } from '@astryxdesign/core/Selector'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import type { TipoAtividade } from '../api/materias'
 import type { DadosBloco, Meta } from '../api/metas'
 import { hojeEmBrasilia, nomeDoDia, somarDias } from '../datas'
 import { fimParaMinutos, paraMinutos, paraTexto } from '../horas'
+import { CampoHora } from './CamposDeTempo'
+import { erroSe, Formulario } from './Formulario'
+import { SeletorTipo } from './SeletorTipo'
 
 type Linha = { chave: string; data: string; inicio: string; fim: string; tipo: TipoAtividade }
 
 type Props = {
   meta: Meta
   semanaInicio: string
-  aoSalvar: (blocos: DadosBloco[]) => Promise<boolean>
+  aoSalvar: (blocos: DadosBloco[]) => Promise<unknown>
   aoFechar: () => void
 }
 
 // Edita só os blocos futuros. Os que já começaram ficam como estão no servidor.
 export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) {
-  const [salvando, setSalvando] = useState(false)
   const [linhas, setLinhas] = useState<Linha[]>(() =>
     meta.blocos
       .filter((bloco) => bloco.futuro)
@@ -42,10 +53,8 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
     setLinhas([...linhas, { chave: crypto.randomUUID(), data: dias[0]!, inicio: '', fim: '', tipo }])
   }
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
-    setSalvando(true)
-    const salvou = await aoSalvar(
+  function salvar() {
+    return aoSalvar(
       linhas.map((linha) => ({
         data: linha.data,
         inicioMinuto: paraMinutos(linha.inicio),
@@ -53,43 +62,50 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
         tipo: linha.tipo,
       })),
     )
-    setSalvando(false)
-    if (salvou) aoFechar()
   }
 
   return (
-    <form onSubmit={enviar}>
-      {linhas.map((linha, i) => (
-        <div key={linha.chave} className="horario" role="group" aria-label={`Horário ${i + 1}`}>
-          <select aria-label="Dia" value={linha.data} onChange={(e) => alterar(linha.chave, { data: e.target.value })}>
-            {dias.map((dia) => <option key={dia} value={dia}>{nomeDoDia(dia)}</option>)}
-          </select>
-          <select
-            aria-label="Tipo"
-            value={linha.tipo}
-            onChange={(e) => alterar(linha.chave, { tipo: e.target.value as TipoAtividade })}
-          >
-            <option value="TEORIA">Teoria</option>
-            <option value="PRATICA">Prática</option>
-          </select>
-          <input type="time" aria-label="Início" value={linha.inicio} onChange={(e) => alterar(linha.chave, { inicio: e.target.value })} required />
-          <span>às</span>
-          <input type="time" aria-label="Fim" value={linha.fim} onChange={(e) => alterar(linha.chave, { fim: e.target.value })} required />
-          <button
-            type="button"
-            className="secundario"
-            aria-label={`Remover horário ${i + 1}`}
-            onClick={() => setLinhas(linhas.filter((outra) => outra !== linha))}
-          >
-            Remover
-          </button>
-        </div>
-      ))}
-      <div className="horario">
-        <button type="button" className="secundario" onClick={adicionar}>Adicionar horário</button>
-        <button disabled={salvando}>Salvar horários</button>
-        <button type="button" className="secundario" onClick={aoFechar}>Cancelar</button>
-      </div>
-    </form>
+    <Formulario
+      textoBotao="Salvar horários"
+      valido={linhas.every((linha) => linha.inicio && linha.fim)}
+      aoEnviar={salvar}
+      aoCancelar={aoFechar}
+    >
+      {(tentou) => (
+        <>
+          {linhas.length === 0 && <Text as="p" color="secondary">Nenhum horário marcado.</Text>}
+          {linhas.map((linha, i) => (
+            <VStack key={linha.chave} gap={2} role="group" aria-label={`Horário ${i + 1}`}>
+              {i > 0 && <Divider />}
+              <HStack gap={2} align="end">
+                <Selector
+                  label="Dia" value={linha.data} width="100%"
+                  onChange={(data) => alterar(linha.chave, { data: data ?? linha.data })}
+                  options={dias.map((dia) => ({ value: dia, label: nomeDoDia(dia) }))}
+                />
+                <IconButton
+                  variant="ghost" icon={<Icon icon={X} />} label={`Remover horário ${i + 1}`}
+                  onClick={() => setLinhas(linhas.filter((outra) => outra !== linha))}
+                />
+              </HStack>
+              <HStack gap={2}>
+                <CampoHora
+                  rotulo="Início" valor={linha.inicio} aoMudar={(inicio) => alterar(linha.chave, { inicio })}
+                  erro={erroSe(tentou && !linha.inicio, 'Informe a hora.')}
+                />
+                <CampoHora
+                  rotulo="Fim" valor={linha.fim} aoMudar={(fim) => alterar(linha.chave, { fim })}
+                  erro={erroSe(tentou && !linha.fim, 'Informe a hora.')}
+                />
+              </HStack>
+              <SeletorTipo valor={linha.tipo} aoMudar={(tipo) => alterar(linha.chave, { tipo })} />
+            </VStack>
+          ))}
+          <HStack>
+            <Button size="sm" icon={<Icon icon={Plus} />} label="Adicionar horário" onClick={adicionar} />
+          </HStack>
+        </>
+      )}
+    </Formulario>
   )
 }

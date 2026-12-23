@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from '@astryxdesign/core/AppShell'
 import { buscarUsuario, type Usuario } from './api/auth'
 import { definirAoPerderLogin, ErroApi } from './api/cliente'
-import { AreaLogada } from './componentes/AreaLogada'
+import { Carregando } from './componentes/Pagina'
 import { Cadastro } from './paginas/Cadastro'
 import { Login } from './paginas/Login'
+
+// Quem ainda não entrou não precisa baixar o resto do app.
+const AreaLogada = lazy(() => import('./componentes/AreaLogada').then((m) => ({ default: m.AreaLogada })))
 
 export function App() {
   // undefined = ainda não sabemos; null = sem login.
@@ -23,18 +27,25 @@ export function App() {
       })
   }, [])
 
-  if (erro) return <main><p role="alert" className="erro">{erro}</p></main>
-  if (usuario === undefined) return <main><p role="status">Carregando…</p></main>
+  if (usuario === undefined) {
+    return <AppShell contentPadding={4} variant="wash"><Carregando erro={erro} /></AppShell>
+  }
 
   if (usuario === null) {
     return (
-      <Routes>
-        <Route path="/login" element={<Login aoEntrar={setUsuario} />} />
-        <Route path="/cadastro" element={<Cadastro aoEntrar={setUsuario} />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <AppShell contentPadding={4} variant="wash">
+        <Routes>
+          <Route path="/login" element={<Login aoEntrar={setUsuario} />} />
+          <Route path="/cadastro" element={<Cadastro aoEntrar={setUsuario} />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AppShell>
     )
   }
 
-  return <AreaLogada usuario={usuario} aoSair={() => setUsuario(null)} />
+  return (
+    <Suspense fallback={<AppShell contentPadding={4} variant="wash"><Carregando /></AppShell>}>
+      <AreaLogada usuario={usuario} aoAtualizar={setUsuario} aoSair={() => setUsuario(null)} />
+    </Suspense>
+  )
 }

@@ -1,0 +1,109 @@
+/* As cores foram conferidas para daltonismo e contraste, nos dois modos.
+   light-dark(claro, escuro) escolhe conforme o tema. */
+.grafico {
+  --pratica: light-dark(#2f69a8, #2e6cb4);
+  --teoria: light-dark(#5fa3e0, #5f9fe0);
+  --planejado: var(--color-text-secondary);
+}
+
+.cor-pratica { background: var(--pratica); }
+.cor-teoria { background: var(--teoria); }
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.legenda > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.legenda i.traco {
+  height: 2px;
+  width: 14px;
+  background: var(--planejado);
+}
+
+/* Colunas por semana */
+.colunas {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.colunas-area {
+  position: relative;
+  height: 220px;
+}
+.colunas-escala {
+  position: relative;
+  min-width: 32px;
+}
+.colunas-escala > * {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+}
+.colunas-linha {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--color-border);
+}
+.colunas-semanas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.coluna {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+.coluna:hover,
+.coluna:focus-visible {
+  background: var(--color-accent-muted);
+}
+.coluna > i {
+  width: 62%;
+  max-width: 24px;
+}
+/* Só a ponta de cima é arredondada; a base encosta no zero. */
+.coluna > i:first-of-type { border-radius: 4px 4px 0 0; }
+.coluna > b {
+  position: absolute;
+  width: 84%;
+  max-width: 34px;
+  height: 2px;
+  background: var(--planejado);
+}
+.colunas-datas {
+  grid-column: 2;
+  display: flex;
+}
+.colunas-datas > * {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Barras por matéria */
+.barra {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.barra > i:last-child { border-radius: 0 4px 4px 0; }

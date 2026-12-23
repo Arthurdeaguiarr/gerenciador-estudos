@@ -18,9 +18,11 @@ organizador-estudos/
 ├── docs/                      # documentação e diagramas
 ├── web/
 │   └── src/
-│       ├── paginas/           # Login, Cadastro, Configuracao, Metas, Painel, Materias, Sessoes
+│       ├── paginas/           # Login, Cadastro, Configuracao, PrimeirosPassos, Metas, Painel, Dashboard, Materias, Sessoes, Agente, Conta
 │       ├── componentes/
 │       ├── api/               # chamadas ao servidor
+│       ├── estilos/           # CSS do menu flutuante e dos gráficos
+│       ├── tema.ts            # cores do app sobre o tema do Astryx
 │       └── main.tsx
 └── server/
     ├── prisma/schema.prisma
@@ -37,7 +39,7 @@ organizador-estudos/
     │   │   ├── metas/         # metas, blocos e painel da semana
     │   │   ├── sessoes/
     │   │   └── agente/        # ferramentas, propostas e cliente da IA
-    │   ├── dominio/           # cálculos puros: progresso, horários livres, sobreposição
+    │   ├── dominio/           # cálculos puros: datas, progresso, horários livres, regras do plano
     │   └── generated/prisma/  # gerado, fora do Git
     └── testes/
 ```
@@ -62,6 +64,9 @@ O `dominio/` é o primeiro lugar a testar: não precisa de banco.
 5. **Imprevisto:** o usuário informa o horário perdido em um formulário, o código grava a indisponibilidade e só então o agente replaneja. Funciona também sem IA.
 6. **Uma proposta pendente por usuário.** Uma nova marca a anterior como recusada. Para ajustar, o usuário responde na conversa.
 7. **Conversa sem tabela nova:** o navegador envia as últimas 10 mensagens. O servidor aceita só texto de usuário e de assistente.
+8. **IA: API da Anthropic, modelo `claude-opus-5-6`.** Só `modulos/agente/ia.ts` conhece o fornecedor. O modelo pode ser trocado por `IA_MODELO` no `.env`. Sem chave, o agente responde 503 e o resto do app funciona.
+9. **Horário perdido:** um bloco futuro que ficou fora dos horários livres continua no plano, marcado na tela, até o usuário ou o agente remarcar.
+10. **Interface com o design system Astryx** (`@astryxdesign/core`, tema neutro, ícones `lucide-react`). As telas usam os componentes e tokens dele, com CSS próprio só no menu flutuante e nos gráficos (`web/src/estilos/`). As cores são azul e branco e ficam em `web/src/tema.ts`, com valores para o modo claro e o escuro, que segue o sistema. As páginas são baixadas sob demanda.
 
 ## Rotas da API
 
@@ -70,7 +75,7 @@ Todas começam com `/api` e, fora cadastro e login, exigem autenticação.
 | Método e rota | Faz | Requisitos |
 | --- | --- | --- |
 | POST /auth/cadastro, /auth/login, /auth/logout | Conta e sessão | RF01, RF02 |
-| GET, PATCH, DELETE /usuario | Perfil e exclusão da conta | RF03 |
+| GET, PATCH, DELETE /usuario | Perfil e exclusão da conta (alterar e excluir pedem a senha atual) | RF03 |
 | GET, PUT /perfil | Respostas iniciais | RF05, RF06 |
 | POST /configuracao/concluir | Libera o painel no caminho manual (exige uma meta) | RF05, RF25 |
 | GET, POST /materias · PATCH /materias/:id | Listar, criar, editar, arquivar | RF07 |
@@ -79,10 +84,11 @@ Todas começam com `/api` e, fora cadastro e login, exigem autenticação.
 | GET, POST /indisponibilidades · DELETE /indisponibilidades/:id | Horários perdidos | RF22 |
 | POST /semanas/:inicio/preparar | Cria o plano da semana nova | RF15 |
 | GET /semanas/:inicio | Painel: metas, blocos, realizado e alcançadas | RF15 a RF17 |
-| GET /semanas | Histórico e constância | RF18 |
+| GET /semanas | Resumo das últimas 12 semanas, usado no aviso do painel | RF24 |
+| GET /dashboard (`?semanas=`) | Números e gráficos do período, de 1 a 52 semanas (padrão: 12) | RF18, RF26 |
 | POST /metas · PATCH, DELETE /metas/:id | Metas manuais | RF10 |
 | PUT /metas/:id/blocos | Troca os blocos futuros da meta; os que já começaram ficam | RF11 |
-| GET, POST /sessoes · PATCH, DELETE /sessoes/:id | Registro de estudo | RF12, RF13 |
+| GET (`?semana=`), POST /sessoes · PATCH, DELETE /sessoes/:id | Registro de estudo | RF12, RF13 |
 | POST /sessoes/cronometro · POST /sessoes/:id/encerrar | Cronômetro | RF14 |
 | POST /agente/mensagens | Conversa com o agente | RF19, RF20, RF22 a RF25 |
 | GET /propostas/pendente | Proposta aguardando resposta | RF21 |
@@ -94,7 +100,7 @@ Formato único: `{ "erro": { "codigo": "...", "mensagem": "..." } }`
 
 | Status | Quando |
 | --- | --- |
-| 400 | Dados inválidos |
+| 400 | Dados inválidos ou senha atual incorreta |
 | 401 | Sem login |
 | 404 | Não existe ou é de outro usuário |
 | 409 | E-mail já cadastrado, sessão sobreposta, atividade com sessões, matéria ou meta repetida, configuração incompleta, proposta vencida |
@@ -131,6 +137,8 @@ O agente **não tem ferramenta que grave metas**. O máximo que ele faz é criar
 - Os blocos ficam no futuro, cabem nos horários livres e não se sobrepõem.
 - Para cada matéria e tipo, os blocos somam o que falta da meta (planejado menos realizado, nunca abaixo de zero).
 
+Uma meta com 0 minutos de teoria e de prática tira a matéria do plano daquela semana. É assim que o agente resolve quando nem tudo cabe.
+
 Se falhar, o erro volta para o modelo corrigir. O limite é de 5 chamadas de ferramenta e 30 segundos por mensagem (RNF09).
 
 ### Ao confirmar
@@ -151,5 +159,4 @@ A IA recebe matérias, horários, metas e o objetivo de estudo. Não recebe nome
 
 ## Ainda em aberto
 
-- Fornecedor do modelo de IA. Ele fica isolado em `modulos/agente/`, então dá para decidir no passo 5.
 - O fluxo 1 ainda pergunta "Respondeu as perguntas?"; pela decisão 4, falta mostrar a retomada na proposta.

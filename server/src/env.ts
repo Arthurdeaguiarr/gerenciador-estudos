@@ -6,6 +6,9 @@ const esquema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().startsWith('mysql://'),
   JWT_SECRET: z.string().min(32),
+  // Sem a chave, o app funciona e o agente aparece como indisponível.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  IA_MODELO: z.string().default('claude-opus-5-6'),
 })
 
 const resultado = esquema.safeParse(process.env)

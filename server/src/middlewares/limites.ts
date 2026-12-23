@@ -13,6 +13,14 @@ export const limiteLogin = rateLimit({
   handler: recusar,
 })
 
+// Cada mensagem custa dinheiro. Aqui a contagem é por usuário, não por IP.
+export const limiteIA = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => String(req.usuarioId),
+  handler: recusar,
+})
+
 export const limiteCadastro = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,

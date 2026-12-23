@@ -28,3 +28,13 @@ export function emBrasilia(instante: Date) {
   const [horas = 0, minutos = 0] = hora.split(':').map(Number)
   return { data, minuto: horas * 60 + minutos }
 }
+
+export function inicioDaSemana(texto: string) {
+  return somarDias(texto, 1 - diaDaSemana(texto))
+}
+
+// O instante (UTC) da meia-noite de um dia em Brasília. O -03:00 é fixo porque o
+// Brasil não tem horário de verão desde 2019.
+export function meiaNoiteEmBrasilia(texto: string) {
+  return new Date(`${texto}T00:00:00-03:00`)
+}

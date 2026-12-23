@@ -17,3 +17,13 @@ export function sair() {
 export function buscarUsuario() {
   return chamarApi<Usuario>('GET', '/usuario')
 }
+
+type DadosConta = { nome?: string; email?: string; novaSenha?: string; senhaAtual: string }
+
+export function atualizarConta(dados: DadosConta) {
+  return chamarApi<Usuario>('PATCH', '/usuario', dados)
+}
+
+export function excluirConta(senhaAtual: string) {
+  return chamarApi<void>('DELETE', '/usuario', { senhaAtual })
+}

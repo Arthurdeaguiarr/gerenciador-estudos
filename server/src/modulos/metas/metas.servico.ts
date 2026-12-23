@@ -1,30 +1,27 @@
 import { ehErroPrisma } from '../../banco.js'
-import {
-  dataParaTexto,
-  diaDaSemana,
-  emBrasilia,
-  somarDias,
-  textoParaData,
-} from '../../dominio/datas.js'
-import { cabeEm, horariosLivres, temSobreposicao } from '../../dominio/horarios.js'
-import type { TipoAtividade } from '../../generated/prisma/client.js'
+import { dataParaTexto, emBrasilia, somarDias, textoParaData } from '../../dominio/datas.js'
+import { conferirBlocos, ehFuturo, type Agenda, type Bloco } from '../../dominio/plano.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import * as agenda from '../agenda/agenda.repositorio.js'
 import * as repositorio from './metas.repositorio.js'
 
-export type DadosBloco = {
-  data: string
-  inicioMinuto: number
-  fimMinuto: number
-  tipo: TipoAtividade
-}
-
-type Agora = ReturnType<typeof emBrasilia>
 type MetaDoBanco = NonNullable<Awaited<ReturnType<typeof repositorio.buscar>>>
 
-export async function buscarSemana(usuarioId: number, semanaInicio: string) {
-  const metas = await repositorio.listarDaSemana(usuarioId, textoParaData(semanaInicio))
-  return { inicio: semanaInicio, metas: metas.map(paraResposta) }
+// O que as regras do plano precisam saber sobre uma semana, em um formato sem Date.
+export async function carregarSemana(usuarioId: number, semanaInicio: string) {
+  const inicio = textoParaData(semanaInicio)
+  const [grade, indisponibilidades, metas] = await Promise.all([
+    agenda.listarDisponibilidade(usuarioId),
+    agenda.listarIndisponibilidades(usuarioId, inicio, textoParaData(somarDias(semanaInicio, 6))),
+    repositorio.listarDaSemana(usuarioId, inicio),
+  ])
+  const agendaDaSemana: Agenda = {
+    semanaInicio,
+    agora: emBrasilia(new Date()),
+    grade,
+    indisponibilidades: indisponibilidades.map((h) => ({ ...h, data: dataParaTexto(h.data) })),
+  }
+  return { agenda: agendaDaSemana, metas: metas.map(paraResposta) }
 }
 
 export async function criar(
@@ -71,46 +68,17 @@ export async function excluir(usuarioId: number, id: number) {
   await repositorio.excluir(usuarioId, id)
 }
 
-export async function distribuir(usuarioId: number, metaId: number, blocos: DadosBloco[]) {
-  const agora = emBrasilia(new Date())
+export async function distribuir(usuarioId: number, metaId: number, blocos: Bloco[]) {
   const meta = await buscarMeta(usuarioId, metaId)
-  const semanaInicio = dataParaTexto(meta.semanaInicio)
-  const semanaFim = somarDias(semanaInicio, 6)
-
-  for (const bloco of blocos) {
-    if (bloco.data < semanaInicio || bloco.data > semanaFim) {
-      throw blocoInvalido(bloco, 'está fora da semana da meta')
-    }
-    if (!ehFuturo(bloco, agora)) throw blocoInvalido(bloco, 'já passou')
-  }
-
-  const [grade, indisponibilidades, metasDaSemana] = await Promise.all([
-    agenda.listarDisponibilidade(usuarioId),
-    agenda.listarIndisponibilidades(usuarioId, meta.semanaInicio, textoParaData(semanaFim)),
-    repositorio.listarDaSemana(usuarioId, meta.semanaInicio),
-  ])
+  const semana = await carregarSemana(usuarioId, dataParaTexto(meta.semanaInicio))
+  const { agora } = semana.agenda
 
   // Tudo o que continua no plano: as outras metas e o que desta já começou.
-  const mantidos = metasDaSemana.flatMap((outra) =>
-    outra.blocos
-      .map((bloco) => ({ ...bloco, data: dataParaTexto(bloco.data) }))
-      .filter((bloco) => outra.id !== metaId || !ehFuturo(bloco, agora)),
+  const mantidos = semana.metas.flatMap((outra) =>
+    outra.blocos.filter((bloco) => outra.id !== metaId || !bloco.futuro),
   )
-
-  for (const bloco of blocos) {
-    const livres = horariosLivres(
-      grade.filter((horario) => horario.diaSemana === diaDaSemana(bloco.data)),
-      indisponibilidades.filter((horario) => dataParaTexto(horario.data) === bloco.data),
-    )
-    if (!cabeEm(bloco, livres)) throw blocoInvalido(bloco, 'está fora dos seus horários livres')
-
-    const outros = [...mantidos, ...blocos].filter(
-      (outro) => outro !== bloco && outro.data === bloco.data,
-    )
-    if (outros.some((outro) => temSobreposicao([bloco, outro]))) {
-      throw blocoInvalido(bloco, 'se sobrepõe a outro')
-    }
-  }
+  const [problema] = conferirBlocos(blocos, mantidos, semana.agenda)
+  if (problema) throw new ErroApp(400, 'DADOS_INVALIDOS', problema)
 
   await repositorio.substituirBlocosFuturos(
     usuarioId,
@@ -131,23 +99,6 @@ function conferirTotal(minutos: repositorio.Minutos) {
   if (minutos.minutosTeoria + minutos.minutosPratica === 0) {
     throw new ErroApp(400, 'DADOS_INVALIDOS', 'Informe algum tempo de teoria ou de prática.')
   }
-}
-
-// Datas no formato "2026-12-23" podem ser comparadas como texto.
-function ehFuturo(bloco: { data: string; inicioMinuto: number }, agora: Agora) {
-  if (bloco.data !== agora.data) return bloco.data > agora.data
-  return bloco.inicioMinuto >= agora.minuto
-}
-
-function blocoInvalido(bloco: DadosBloco, motivo: string) {
-  const [, mes, dia] = bloco.data.split('-')
-  const hora = String(Math.floor(bloco.inicioMinuto / 60)).padStart(2, '0')
-  const minuto = String(bloco.inicioMinuto % 60).padStart(2, '0')
-  return new ErroApp(
-    400,
-    'DADOS_INVALIDOS',
-    `O horário de ${dia}/${mes} às ${hora}:${minuto} ${motivo}.`,
-  )
 }
 
 // O formato que vai para o navegador. "futuro" diz quais blocos ainda podem mudar.

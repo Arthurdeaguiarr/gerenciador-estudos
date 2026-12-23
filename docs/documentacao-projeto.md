@@ -50,7 +50,8 @@ Os diagramas dos três fluxos (primeiro acesso, semana de estudo e imprevisto) e
 | RF15 | Painel | Mostrar as metas e os horários da semana | Essencial |
 | RF16 | Painel | Comparar horas planejadas e realizadas, por matéria e por tipo | Essencial |
 | RF17 | Painel | Indicar quais metas foram alcançadas | Essencial |
-| RF18 | Painel | Mostrar o histórico e a constância das semanas anteriores | Desejável |
+| RF18 | Dashboard | Mostrar o histórico e a constância das semanas anteriores | Desejável |
+| RF26 | Dashboard | Mostrar, por período, o tempo de estudo, as metas alcançadas e a divisão entre teoria e prática, por semana e por matéria | Essencial |
 | RF19 | Agente | Propor metas e horários a partir das respostas iniciais | Essencial |
 | RF20 | Agente | Criar e alterar metas a partir de pedidos em conversa | Essencial |
 | RF21 | Agente | Mostrar a proposta para o usuário confirmar, ajustar ou recusar | Essencial |
@@ -99,13 +100,13 @@ App nativo, notificações, importação de plano de ensino em PDF, integração
 
 | Parte | Escolha |
 | --- | --- |
-| Interface | React com Vite |
+| Interface | React com Vite e o design system Astryx |
 | Servidor | Node.js com Express |
 | Linguagem | TypeScript, introduzido aos poucos |
 | Banco de dados | MySQL com Prisma |
 | Validação | Zod |
 | Testes | Vitest |
-| Agente | API de um modelo de IA com chamada de ferramentas (fornecedor a definir) |
+| Agente | API de um modelo de IA com chamada de ferramentas (Anthropic, `claude-opus-5-6`) |
 
 ## Próximo passo
 
@@ -113,4 +114,4 @@ A etapa 2 (modelagem do banco de dados) está concluída. Ver `modelagem-do-banc
 
 A etapa 3 (arquitetura) está concluída. Ver `arquitetura.md` e `arquitetura.drawio`.
 
-Etapa 4: código, começando pelo esqueleto de `web` e `server`.
+A etapa 4 (código) está concluída, com exceção do RF04 (recuperar a senha por e-mail), que é desejável e depende de um serviço de envio de e-mail.

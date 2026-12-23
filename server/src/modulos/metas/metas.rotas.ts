@@ -1,12 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { diaDaSemana } from '../../dominio/datas.js'
-import { ERRO_FIM, lerId, terminaDepois } from '../../validacao.js'
+import { ERRO_FIM, esquemaSemana, lerId, terminaDepois } from '../../validacao.js'
 import * as servico from './metas.servico.js'
-
-const esquemaSemana = z.iso
-  .date('Informe uma data válida.')
-  .refine((data) => diaDaSemana(data) === 1, 'A semana precisa começar em um domingo.')
 
 const MINUTOS_DA_SEMANA = 7 * 24 * 60
 
@@ -53,12 +48,4 @@ rotasMetas.delete('/:id', async (req, res) => {
 rotasMetas.put('/:id/blocos', async (req, res) => {
   const id = lerId(req.params.id)
   res.json(await servico.distribuir(req.usuarioId, id, esquemaBlocos.parse(req.body)))
-})
-
-export const rotasSemanas = Router()
-
-// Por enquanto, só o planejado. O realizado entra com as sessões e o painel.
-rotasSemanas.get('/:inicio', async (req, res) => {
-  const inicio = esquemaSemana.parse(req.params.inicio)
-  res.json(await servico.buscarSemana(req.usuarioId, inicio))
 })

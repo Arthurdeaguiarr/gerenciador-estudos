@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from '@astryxdesign/core/AppShell'
+import type { Mensagem } from '../api/agente'
 import type { Usuario } from '../api/auth'
 import { buscarPerfil, type Perfil } from '../api/perfil'
-import { Configuracao } from '../paginas/Configuracao'
-import { Materias } from '../paginas/Materias'
-import { Metas } from '../paginas/Metas'
 import { Painel } from '../paginas/Painel'
 import { PrimeirosPassos } from '../paginas/PrimeirosPassos'
-import { Cabecalho } from './Cabecalho'
+import { Navegacao } from './Navegacao'
+import { Carregando } from './Pagina'
 
-export function AreaLogada({ usuario, aoSair }: { usuario: Usuario; aoSair: () => void }) {
+// Estas páginas só são baixadas quando abertas, para o app abrir mais rápido.
+const Agente = lazy(() => import('../paginas/Agente').then((m) => ({ default: m.Agente })))
+const Configuracao = lazy(() => import('../paginas/Configuracao').then((m) => ({ default: m.Configuracao })))
+const Conta = lazy(() => import('../paginas/Conta').then((m) => ({ default: m.Conta })))
+const Dashboard = lazy(() => import('../paginas/Dashboard').then((m) => ({ default: m.Dashboard })))
+const Materias = lazy(() => import('../paginas/Materias').then((m) => ({ default: m.Materias })))
+const Metas = lazy(() => import('../paginas/Metas').then((m) => ({ default: m.Metas })))
+const Sessoes = lazy(() => import('../paginas/Sessoes').then((m) => ({ default: m.Sessoes })))
+
+type Props = { usuario: Usuario; aoAtualizar: (usuario: Usuario) => void; aoSair: () => void }
+
+export function AreaLogada({ usuario, aoAtualizar, aoSair }: Props) {
   // undefined = carregando; null = ainda não respondeu às perguntas.
   const [perfil, setPerfil] = useState<Perfil | null>()
+  const [conversa, setConversa] = useState<Mensagem[]>([])
   const [erro, setErro] = useState('')
 
   useEffect(() => {
@@ -19,7 +31,7 @@ export function AreaLogada({ usuario, aoSair }: { usuario: Usuario; aoSair: () =
   }, [])
 
   if (perfil === undefined) {
-    return <main><p role={erro ? 'alert' : 'status'}>{erro || 'Carregando…'}</p></main>
+    return <AppShell contentPadding={4} variant="wash"><Carregando erro={erro} /></AppShell>
   }
 
   // O painel só aparece depois de concluir a configuração inicial.
@@ -30,15 +42,34 @@ export function AreaLogada({ usuario, aoSair }: { usuario: Usuario; aoSair: () =
   )
 
   return (
-    <>
-      <Cabecalho aoSair={aoSair} />
-      <Routes>
-        <Route path="/" element={inicio} />
-        <Route path="/materias" element={<Materias />} />
-        <Route path="/metas" element={<Metas perfil={perfil} />} />
-        <Route path="/configuracao" element={<Configuracao perfil={perfil} aoSalvar={setPerfil} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </>
+    <AppShell contentPadding={4} variant="wash" topNav={<Navegacao aoSair={aoSair} />} mobileNav={false}>
+      <div className="area-com-menu">
+        <Suspense fallback={<Carregando />}>
+          <Routes>
+            <Route path="/" element={inicio} />
+            <Route path="/dashboard" element={<Dashboard perfil={perfil} />} />
+            <Route path="/materias" element={<Materias />} />
+            <Route path="/metas" element={<Metas perfil={perfil} />} />
+            <Route path="/sessoes" element={<Sessoes />} />
+            <Route
+              path="/agente"
+              element={
+                <Agente
+                  conversa={conversa}
+                  setConversa={setConversa}
+                  aoConfirmar={async () => setPerfil(await buscarPerfil())}
+                />
+              }
+            />
+            <Route
+              path="/conta"
+              element={<Conta usuario={usuario} aoAtualizar={aoAtualizar} aoExcluir={aoSair} />}
+            />
+            <Route path="/configuracao" element={<Configuracao perfil={perfil} aoSalvar={setPerfil} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </div>
+    </AppShell>
   )
 }

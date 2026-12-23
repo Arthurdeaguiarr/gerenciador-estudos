@@ -7,21 +7,45 @@ export type DadosBloco = {
   fimMinuto: number
   tipo: TipoAtividade
 }
-export type Bloco = DadosBloco & { id: number; futuro: boolean }
+// disponivel = false: um imprevisto ou uma mudança na grade tirou este horário.
+export type Bloco = DadosBloco & { id: number; futuro: boolean; disponivel: boolean }
 export type Minutos = { minutosTeoria: number; minutosPratica: number }
-export type Meta = Minutos & { id: number; materiaId: number; materia: string; blocos: Bloco[] }
-export type Semana = { inicio: string; metas: Meta[] }
+type Realizado = { realizadoTeoria: number; realizadoPratica: number }
+export type Meta = Minutos &
+  Realizado & { id: number; materiaId: number; materia: string; alcancada: boolean; blocos: Bloco[] }
+export type Semana = {
+  inicio: string
+  metas: Meta[]
+  semMeta: (Realizado & { materiaId: number; materia: string })[]
+}
+export type SemanaPassada = {
+  inicio: string
+  minutosPlanejados: number
+  minutosRealizados: number
+  diasEstudados: number
+  metas: number
+  alcancadas: number
+}
 
 export function buscarSemana(inicio: string) {
   return chamarApi<Semana>('GET', `/semanas/${inicio}`)
 }
 
+// Na primeira abertura da semana, copia o plano da anterior.
+export function prepararSemana(inicio: string) {
+  return chamarApi<Semana>('POST', `/semanas/${inicio}/preparar`)
+}
+
+export function buscarHistorico() {
+  return chamarApi<{ semanasSeguidas: number; semanas: SemanaPassada[] }>('GET', '/semanas')
+}
+
 export function criarMeta(dados: Minutos & { materiaId: number; semanaInicio: string }) {
-  return chamarApi<Meta>('POST', '/metas', dados)
+  return chamarApi<void>('POST', '/metas', dados)
 }
 
 export function atualizarMeta(id: number, minutos: Minutos) {
-  return chamarApi<Meta>('PATCH', `/metas/${id}`, minutos)
+  return chamarApi<void>('PATCH', `/metas/${id}`, minutos)
 }
 
 export function excluirMeta(id: number) {
@@ -29,5 +53,5 @@ export function excluirMeta(id: number) {
 }
 
 export function salvarBlocos(metaId: number, blocos: DadosBloco[]) {
-  return chamarApi<Meta>('PUT', `/metas/${metaId}/blocos`, blocos)
+  return chamarApi<void>('PUT', `/metas/${metaId}/blocos`, blocos)
 }

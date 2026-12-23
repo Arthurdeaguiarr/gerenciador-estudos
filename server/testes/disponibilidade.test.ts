@@ -34,3 +34,14 @@ test.each([
   if (mensagem) expect(resposta.body.erro.mensagem).toBe(mensagem)
   expect((await ana.get(url)).body).toEqual([domingo])
 })
+
+test('várias pessoas salvando a grade ao mesmo tempo não se atrapalham', async () => {
+  const pessoas = []
+  for (const nome of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) pessoas.push(await entrarComo(nome))
+  const grade = [1, 2, 3, 4, 5, 6, 7].map((diaSemana) => ({ diaSemana, inicioMinuto: 480, fimMinuto: 600 }))
+
+  for (let rodada = 0; rodada < 5; rodada++) {
+    const respostas = await Promise.all(pessoas.map((p) => p.put('/api/disponibilidade').send(grade)))
+    expect(respostas.map((r) => r.status)).toEqual(pessoas.map(() => 200))
+  }
+})
