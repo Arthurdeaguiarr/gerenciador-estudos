@@ -24,11 +24,11 @@ const opcoesCookie: CookieOptions = {
 
 export async function iniciarLogin(res: Response, usuarioId: number) {
   const token = await new SignJWT()
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(String(usuarioId))
-    .setIssuedAt()
-    .setExpirationTime(`${DIAS_DE_LOGIN}d`)
-    .sign(chave)
+    .setProtectedHeader({ alg: 'HS256' }) // método de assinatura
+    .setSubject(String(usuarioId)) // de quem é o token
+    .setIssuedAt() // quando foi criado
+    .setExpirationTime(`${DIAS_DE_LOGIN}d`) // quando vence
+    .sign(chave) // assina com o meu JWT_SECRET
 
   res.cookie(NOME_COOKIE, token, {
     ...opcoesCookie,
