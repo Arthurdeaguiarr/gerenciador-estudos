@@ -1,6 +1,8 @@
 // Um dia do calendário é um texto "2026-12-23". Assim ele não muda conforme o fuso.
 // O banco (colunas DATE) usa Date à meia-noite UTC; as duas funções abaixo convertem.
 
+export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
 export function textoParaData(texto: string) {
   return new Date(`${texto}T00:00:00Z`)
 }
@@ -37,4 +39,11 @@ export function inicioDaSemana(texto: string) {
 // Brasil não tem horário de verão desde 2019.
 export function meiaNoiteEmBrasilia(texto: string) {
   return new Date(`${texto}T00:00:00-03:00`)
+}
+
+// "23/12 às 19:30", para as mensagens ao usuário.
+export function descreverHorario({ data, minuto }: { data: string; minuto: number }) {
+  const [, mes, dia] = data.split('-')
+  const hora = String(Math.floor(minuto / 60)).padStart(2, '0')
+  return `${dia}/${mes} às ${hora}:${String(minuto % 60).padStart(2, '0')}`
 }

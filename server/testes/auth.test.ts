@@ -2,12 +2,11 @@ import request from 'supertest'
 import { afterAll, beforeEach, expect, test } from 'vitest'
 import { app } from '../src/app.js'
 import { prisma } from '../src/banco.js'
+import { limparBanco } from './ajudantes.js'
 
 const ana = { nome: 'Ana', email: 'ana@example.com', senha: 'senha-da-ana' }
 
-beforeEach(async () => {
-  await prisma.usuario.deleteMany()
-})
+beforeEach(limparBanco)
 
 afterAll(async () => {
   await prisma.$disconnect()
@@ -63,6 +62,17 @@ test('login e logout', async () => {
   expect((await navegador.get('/api/usuario')).status).toBe(401)
 })
 
+test('trocar a senha derruba os outros aparelhos e mantém este', async () => {
+  const celular = request.agent(app)
+  const computador = request.agent(app)
+  await celular.post('/api/auth/cadastro').send(ana)
+  await computador.post('/api/auth/login').send({ email: ana.email, senha: ana.senha }).expect(200)
+
+  await computador.patch('/api/usuario').send({ novaSenha: 'outra-senha-boa', senhaAtual: ana.senha }).expect(200)
+  expect((await computador.get('/api/materias')).status).toBe(200)
+  expect((await celular.get('/api/materias')).status).toBe(401)
+})
+
 test('senha errada e e-mail inexistente dão a mesma resposta', async () => {
   await request(app).post('/api/auth/cadastro').send(ana)
   const senhaErrada = await request(app)
@@ -85,4 +95,5 @@ test('token adulterado ou de conta excluída responde 401', async () => {
   await navegador.post('/api/auth/cadastro').send(ana)
   await prisma.usuario.deleteMany()
   expect((await navegador.get('/api/usuario')).status).toBe(401)
+  expect((await navegador.post('/api/materias').send({ nome: 'React' })).status).toBe(401)
 })

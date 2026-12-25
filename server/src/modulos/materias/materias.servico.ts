@@ -1,5 +1,6 @@
 import { ehErroPrisma } from '../../banco.js'
 import type { TipoAtividade } from '../../generated/prisma/client.js'
+import { emBrasilia, textoParaData } from '../../dominio/datas.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import * as repositorio from './materias.repositorio.js'
 
@@ -25,7 +26,12 @@ export async function atualizar(
   if (dados.arquivada === false) arquivadaEm = null
 
   try {
-    return await repositorio.atualizar(usuarioId, id, { nome: dados.nome, arquivadaEm })
+    const materia = await repositorio.atualizar(usuarioId, id, { nome: dados.nome, arquivadaEm })
+    if (dados.arquivada) {
+      const { data, minuto } = emBrasilia(new Date())
+      await repositorio.excluirBlocosFuturos(usuarioId, id, { data: textoParaData(data), minuto })
+    }
+    return materia
   } catch (erro) {
     throw await traduzirErroMateria(erro, usuarioId, dados.nome)
   }

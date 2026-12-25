@@ -54,7 +54,9 @@ rotasUsuario.get('/', async (req, res) => {
 })
 
 rotasUsuario.patch('/', limiteLogin, async (req, res) => {
-  res.json(await servico.atualizarUsuario(req.usuarioId, esquemaConta.parse(req.body)))
+  const usuario = await servico.atualizarUsuario(req.usuarioId, esquemaConta.parse(req.body))
+  await iniciarLogin(res, usuario.id) // trocar a senha derruba os logins antigos, menos este
+  res.json(usuario)
 })
 
 rotasUsuario.delete('/', limiteLogin, async (req, res) => {

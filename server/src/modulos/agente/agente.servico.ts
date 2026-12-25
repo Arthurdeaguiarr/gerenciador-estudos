@@ -1,7 +1,7 @@
-import { emBrasilia, inicioDaSemana, somarDias } from '../../dominio/datas.js'
+import { DIAS, emBrasilia, inicioDaSemana, somarDias } from '../../dominio/datas.js'
 import * as agenda from '../agenda/agenda.servico.js'
 import * as perfil from '../perfil/perfil.servico.js'
-import { DIAS, executar, ferramentas } from './ferramentas.js'
+import { executar, ferramentas } from './ferramentas.js'
 import { ia, type Passo } from './ia.js'
 import * as propostas from './propostas.servico.js'
 

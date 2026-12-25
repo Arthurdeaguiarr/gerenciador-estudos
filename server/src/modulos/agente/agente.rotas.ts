@@ -9,10 +9,17 @@ import * as propostas from './propostas.servico.js'
 const esquemaConversa = z.object({
   mensagens: z
     .array(
-      z.object({
-        autor: z.enum(['usuario', 'assistente']),
-        texto: z.string().trim().min(1, 'Escreva uma mensagem.').max(2000, 'A mensagem vai até 2000 caracteres.'),
-      }),
+      z.discriminatedUnion('autor', [
+        z.object({
+          autor: z.literal('usuario'),
+          texto: z.string().trim().min(1, 'Escreva uma mensagem.').max(2000, 'A mensagem vai até 2000 caracteres.'),
+        }),
+        // A resposta da IA pode ser longa. Cortar aqui evita travar a conversa por causa dela.
+        z.object({
+          autor: z.literal('assistente'),
+          texto: z.string().trim().min(1).transform((texto) => texto.slice(0, 4000)),
+        }),
+      ]),
     )
     .min(1)
     .max(10)

@@ -10,6 +10,7 @@ import '@astryxdesign/theme-neutral/fonts.css'
 import '@astryxdesign/core/reset.css'
 import '@astryxdesign/core/astryx.css'
 import { App } from './App'
+import { LimiteDeErro } from './componentes/LimiteDeErro'
 import { temaEstudos } from './tema'
 
 // O Astryx usa "href" nos links; o React Router usa "to". Este componente traduz,
@@ -25,7 +26,7 @@ createRoot(document.getElementById('root')!).render(
       <Theme theme={temaEstudos}>
         <LinkProvider component={LinkDoRoteador}>
           <BrowserRouter>
-            <App />
+            <LimiteDeErro><App /></LimiteDeErro>
           </BrowserRouter>
         </LinkProvider>
       </Theme>

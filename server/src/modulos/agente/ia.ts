@@ -42,7 +42,7 @@ async function responder(pedido: Pedido): Promise<Passo[]> {
         signal: pedido.prazo,
         // Tenta só mais uma vez, e só se a falha for do Google (5XX). No limite de uso (429),
         // o SDK esperaria o tempo pedido pelo Google, mesmo depois do fim do nosso prazo.
-        retries: { strategy: 'attempt-count-backoff', maxRetries: 1 },
+        retries: { strategy: 'attempt-count-backoff', maxRetries: 1, backoff: { maxInterval: 2000 } },
         retry_codes: ['5XX'],
       },
     )

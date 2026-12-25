@@ -67,7 +67,7 @@ export function Agente({ conversas, aoConfirmar }: Props) {
     try {
       const resposta = await api.conversar(ultimas(nova))
       // Só entra na conversa o que teve resposta.
-      conversas.guardar(atualId, [...nova, { autor: 'assistente', texto: resposta.texto }])
+      conversas.guardar(atualId, [{ autor: 'usuario', texto: pergunta }, { autor: 'assistente', texto: resposta.texto }])
       if (resposta.proposta) setProposta(resposta.proposta)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Algo deu errado.')

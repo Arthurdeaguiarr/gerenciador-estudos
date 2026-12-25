@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -48,9 +48,14 @@ export function Metas({ perfil }: { perfil: Perfil | null }) {
     }
   }, [inicio])
 
+  // Guarda a semana escolhida agora, para a resposta de uma anterior não tomar o lugar dela.
+  const escolhida = useRef(inicio)
+  escolhida.current = inicio
+
   async function executar(acao: () => Promise<unknown>) {
     await acao()
-    setSemana(await api.buscarSemana(inicio))
+    const resposta = await api.buscarSemana(inicio)
+    if (escolhida.current === inicio) setSemana(resposta)
   }
 
   function trocarSemana(novoInicio: string) {

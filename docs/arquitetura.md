@@ -32,6 +32,7 @@ organizador-estudos/
     ├── src/
     │   ├── app.ts             # monta o Express
     │   ├── server.ts          # sobe o servidor
+    │   ├── fila.ts            # uma gravação de plano por vez, por usuário
     │   ├── middlewares/       # autenticação, limite de tentativas, erros
     │   ├── modulos/
     │   │   ├── auth/          # auth.rotas.ts, auth.servico.ts, auth.repositorio.ts
@@ -59,7 +60,7 @@ O `dominio/` é o primeiro lugar a testar: não precisa de banco.
 
 ## Decisões
 
-1. **Login com JWT em cookie `httpOnly`** (`SameSite=Lax`, `Secure` em produção) e senha com bcrypt. O JavaScript da página não lê o token.
+1. **Login com JWT em cookie `httpOnly`** (`SameSite=Lax`, `Secure` em produção) e senha com bcrypt. O JavaScript da página não lê o token. O token leva um resumo do hash da senha: trocar a senha ou excluir a conta derruba os logins abertos em outros aparelhos.
 2. **Prisma 7, com a versão fixada.** No Prisma 8, o suporte a MySQL ainda é inicial. Instalar `prisma@7`, `@prisma/client@7` e `@prisma/adapter-mariadb@7` (o adaptador também serve para MySQL). O projeto do servidor usa `"type": "module"`.
 3. **Virada de semana:** `POST /api/semanas/:inicio/preparar` copia o plano da última semana que tem metas, só se a semana atual estiver vazia. Matérias arquivadas ficam de fora, e blocos que caem em horário indisponível não são copiados. Repetir a chamada não duplica nada.
 4. **Primeiro acesso interrompido:** o painel só é liberado com `configurado_em` preenchido. Se as respostas existem e o plano não foi confirmado, o app volta para a proposta.
@@ -72,6 +73,9 @@ O `dominio/` é o primeiro lugar a testar: não precisa de banco.
 11. **Organização das telas:** quatro destinos: Início, Agente, Plano (abas Metas e Matérias) e Progresso (abas Visão geral e Sessões). Cada aba tem o seu endereço: `/metas`, `/materias`, `/dashboard` e `/sessoes`. No celular, os destinos ficam em uma barra embaixo, e o menu lateral guarda as conversas recentes, as respostas e a conta. No computador, tudo fica em uma barra lateral fixa. As janelas abrem presas embaixo no celular e no centro no computador. Com o cronômetro rodando, a tela de sessões mostra só ele.
 12. **Início:** sugere uma atividade para começar (da meta em que falta mais tempo), mostra a semana e tem o campo para escrever ao agente. O planejado e o realizado por matéria e por tipo, e a meta alcançada, ficam no cartão de cada meta, em Plano.
 13. **Ditado:** o microfone usa o reconhecimento de voz do navegador, que pode enviar o áudio ao fabricante dele. O texto entra no campo para revisão, e o botão só aparece onde há suporte.
+14. **Proteção em produção:** o `helmet` envia os cabeçalhos de segurança (só roda script do próprio site) e `PROXIES` diz quantos proxies há na frente, para o limite de tentativas ver o IP certo.
+15. **Uma gravação de plano por vez:** confirmar uma proposta e distribuir horários passam por uma fila por usuário (`fila.ts`), para duas abas não gravarem horários sobrepostos. Ela fica na memória, então o app roda em um servidor só.
+16. **Arquivar uma matéria** apaga os blocos futuros dela, e o horário fica livre. As sessões e as metas ficam.
 
 ## Rotas da API
 
@@ -105,7 +109,7 @@ Formato único: `{ "erro": { "codigo": "...", "mensagem": "..." } }`
 
 | Status | Quando |
 | --- | --- |
-| 400 | Dados inválidos ou senha atual incorreta |
+| 400, 413 | Dados inválidos ou senha atual incorreta |
 | 401 | Sem login |
 | 404 | Não existe ou é de outro usuário |
 | 409 | E-mail já cadastrado, sessão sobreposta, atividade com sessões, matéria ou meta repetida, configuração incompleta, proposta vencida |
@@ -150,7 +154,7 @@ Se falhar, o erro volta para o modelo corrigir. O limite é de 5 chamadas de fer
 
 ### Ao confirmar
 
-Em uma transação: revalida a proposta, grava as metas listadas, troca só os blocos futuros dessas matérias e marca a proposta como confirmada. No primeiro acesso, preenche `configurado_em`. Metas não listadas e sessões não mudam.
+Revalida a proposta e, em uma transação, grava as metas listadas, troca só os blocos futuros dessas matérias e marca a proposta como confirmada. No primeiro acesso, preenche `configurado_em`. Metas não listadas e sessões não mudam.
 
 ### Privacidade (RNF05)
 

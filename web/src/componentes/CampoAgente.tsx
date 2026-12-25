@@ -27,7 +27,9 @@ export function CampoAgente({ texto, aoMudar, aoEnviar, aoInformarImprevisto, oc
       value={texto}
       onChange={aoMudar}
       onSubmit={(mensagem) => {
-        if (mensagem.trim() && mensagem.length <= LIMITE && !ocupado) aoEnviar(mensagem)
+        if (mensagem.length <= LIMITE) aoEnviar(mensagem)
+        // O Astryx limpa o campo logo depois de enviar. Aqui o texto volta, para ser encurtado.
+        else queueMicrotask(() => aoMudar(mensagem))
       }}
       isDisabled={ocupado}
       placeholder="Escreva para o agente"

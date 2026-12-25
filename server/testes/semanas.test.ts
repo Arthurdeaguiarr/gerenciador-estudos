@@ -60,12 +60,9 @@ test('o painel compara planejado e realizado', async () => {
   expect(body.semMeta).toMatchObject([{ materia: 'Inglês', realizadoPratica: 20 }])
 
   avancar()
-  expect((await ana.get('/api/semanas')).body).toEqual({
-    semanasSeguidas: 1,
-    semanas: [
-      { inicio: passada, minutosPlanejados: 240, minutosRealizados: 170, diasEstudados: 1, metas: 2, alcancadas: 1 },
-    ],
-  })
+  expect((await ana.get('/api/semanas')).body).toEqual([
+    { inicio: passada, metas: 2, alcancadas: 1 },
+  ])
 })
 
 test('a semana nova copia o plano uma vez, sem arquivadas nem horários perdidos', async () => {

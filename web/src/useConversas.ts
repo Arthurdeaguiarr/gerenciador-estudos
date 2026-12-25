@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Mensagem } from './api/agente'
 
 export type Conversa = { id: string; mensagens: Mensagem[] }
@@ -13,23 +13,41 @@ export function useConversas(usuarioId: number) {
   const [lista, setLista] = useState<Conversa[]>(() => ler(chave)) // da mais nova para a mais antiga
   // Uma conversa nova já tem id, mas só entra na lista quando o agente responde.
   const [atualId, setAtualId] = useState<string>(() => crypto.randomUUID())
+  const saiu = useRef(false)
 
+  // O navegador avisa quando outra aba muda as conversas. Valor vazio: ela saiu da conta.
   useEffect(() => {
-    try {
-      localStorage.setItem(chave, JSON.stringify(lista))
-    } catch {
-      // Sem espaço ou bloqueado pelo navegador: a conversa vale só até fechar a página.
+    function aoMudar(evento: StorageEvent) {
+      if (evento.key !== chave) return
+      saiu.current = evento.newValue === null
+      setLista(ler(chave))
     }
-  }, [chave, lista])
+    window.addEventListener('storage', aoMudar)
+    return () => window.removeEventListener('storage', aoMudar)
+  }, [chave])
+
+  // Acrescenta ao que está salvo agora, e não ao que esta página tinha quando perguntou:
+  // enquanto o agente pensava, outra aba ou outra pergunta pode ter gravado algo.
+  function guardar(id: string, novas: Mensagem[]) {
+    if (saiu.current) return
+    const salvas = ler(chave)
+    const anteriores = salvas.find((conversa) => conversa.id === id)?.mensagens ?? []
+    const outras = salvas.filter((conversa) => conversa.id !== id)
+    const nova = [{ id, mensagens: [...anteriores, ...novas] }, ...outras].slice(0, MAXIMO)
+    localStorage.setItem(chave, JSON.stringify(nova))
+    setLista(nova)
+  }
 
   return {
     lista,
     atualId,
     mensagens: lista.find((conversa) => conversa.id === atualId)?.mensagens ?? [],
     abrir: (id?: string) => setAtualId(id ?? crypto.randomUUID()),
-    guardar: (id: string, mensagens: Mensagem[]) =>
-      setLista((atual) => [{ id, mensagens }, ...atual.filter((outra) => outra.id !== id)].slice(0, MAXIMO)),
-    apagarTudo: () => localStorage.removeItem(chave),
+    guardar,
+    apagarTudo: () => {
+      saiu.current = true
+      localStorage.removeItem(chave)
+    },
   }
 }
 

@@ -1,9 +1,7 @@
-import { dataParaTexto, emBrasilia, inicioDaSemana, textoParaData } from '../../dominio/datas.js'
+import { DIAS, dataParaTexto, emBrasilia, inicioDaSemana, textoParaData } from '../../dominio/datas.js'
 import { temSobreposicao, type Intervalo } from '../../dominio/horarios.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import * as repositorio from './agenda.repositorio.js'
-
-const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
 export function listarDisponibilidade(usuarioId: number) {
   return repositorio.listarDisponibilidade(usuarioId)

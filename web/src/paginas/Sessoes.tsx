@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useImperativeAlertDialog } from '@astryxdesign/core/AlertDialog'
 import { Button } from '@astryxdesign/core/Button'
@@ -23,7 +23,7 @@ import { diaEMes, hojeEmBrasilia, inicioDaSemana, nomeDoDia, paraLocal, somarDia
 import { duracao } from '../horas'
 import { useEnvio } from '../useEnvio'
 
-type Lista = Awaited<ReturnType<typeof api.listarSessoes>>
+type Lista = Awaited<ReturnType<typeof api.listarSessoes>> & { semana: string }
 
 export function Sessoes() {
   const semanaAtual = inicioDaSemana(hojeEmBrasilia())
@@ -41,8 +41,9 @@ export function Sessoes() {
 
   useEffect(() => {
     let atual = true // ignora a resposta se a semana já mudou
+    setErro('')
     api.listarSessoes(semana).then(
-      (resposta) => atual && setLista(resposta),
+      (resposta) => atual && setLista({ ...resposta, semana }),
       (e: Error) => atual && setErro(e.message),
     )
     return () => {
@@ -50,9 +51,14 @@ export function Sessoes() {
     }
   }, [semana])
 
+  // Guarda a semana escolhida agora, para a resposta de uma anterior não tomar o lugar dela.
+  const escolhida = useRef(semana)
+  escolhida.current = semana
+
   async function executar(acao: () => Promise<unknown>) {
     await acao()
-    setLista(await api.listarSessoes(semana))
+    const resposta = await api.listarSessoes(semana)
+    if (escolhida.current === semana) setLista({ ...resposta, semana })
   }
 
   // Com erro, a janela continua aberta e o formulário mostra a mensagem.
@@ -81,8 +87,10 @@ export function Sessoes() {
 
   const ativas = materias.filter((materia) => !materia.arquivadaEm)
   // Quem inicia e encerra sem querer não precisa ver uma linha de 0min.
-  const visiveis = lista.sessoes.filter((sessao) => sessao.minutos)
-  const ocultas = lista.sessoes.some((sessao) => sessao.fim && !sessao.minutos)
+  // Ao trocar de semana, as sessões da anterior somem até as novas chegarem.
+  const daSemana = lista.semana === semana ? lista.sessoes : []
+  const visiveis = daSemana.filter((sessao) => sessao.minutos)
+  const ocultas = daSemana.some((sessao) => sessao.fim && !sessao.minutos)
   const dias = [...new Set(visiveis.map(diaDa))] // na ordem da lista, sem repetir
   const temAtividade = ativas.some((materia) => materia.atividades.length > 0)
 
@@ -116,8 +124,9 @@ export function Sessoes() {
           />
         </HStack>
       </HStack>
-      <Aviso tipo="error" texto={erro || erroAoCarregar} />
-      {visiveis.length === 0 && <Text as="p" color="secondary">Nenhuma sessão nesta semana.</Text>}
+      <Aviso tipo="error" texto={erro} />
+      {lista.semana !== semana && <Carregando erro={erroAoCarregar} />}
+      {lista.semana === semana && visiveis.length === 0 && <Text as="p" color="secondary">Nenhuma sessão nesta semana.</Text>}
       {dias.map((dia) => {
         const doDia = visiveis.filter((sessao) => diaDa(sessao) === dia)
         const total = doDia.reduce((soma, sessao) => soma + (sessao.minutos ?? 0), 0)

@@ -36,6 +36,20 @@ export function atualizar(
   return prisma.materia.update({ where: { id, usuarioId }, data: dados, select: camposMateria })
 }
 
+// Uma matéria arquivada sai dos próximos dias do plano, e o horário dela fica livre.
+export async function excluirBlocosFuturos(
+  usuarioId: number,
+  materiaId: number,
+  agora: { data: Date; minuto: number },
+) {
+  await prisma.blocoPlanejado.deleteMany({
+    where: {
+      meta: { materiaId, materia: { usuarioId } },
+      OR: [{ data: { gt: agora.data } }, { data: agora.data, inicioMinuto: { gte: agora.minuto } }],
+    },
+  })
+}
+
 export function criarAtividade(
   usuarioId: number,
   materiaId: number,

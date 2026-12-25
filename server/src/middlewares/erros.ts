@@ -31,10 +31,14 @@ export function tratarErros(erro: unknown, _req: Request, res: Response, _next: 
     return
   }
 
-  // express.json() lança SyntaxError quando o corpo não é um JSON válido.
-  if (erro instanceof SyntaxError && 'body' in erro) {
-    res.status(400).json({ erro: { codigo: 'DADOS_INVALIDOS', mensagem: 'JSON inválido.' } })
-    return
+  // O próprio Express recusa JSON malformado, corpo grande demais e endereço inválido.
+  // Esses erros já trazem o status certo, de 400 a 499.
+  if (erro instanceof Error && 'status' in erro) {
+    const status = Number(erro.status)
+    if (status >= 400 && status < 500) {
+      res.status(status).json({ erro: { codigo: 'DADOS_INVALIDOS', mensagem: 'Pedido inválido.' } })
+      return
+    }
   }
 
   // Erro inesperado: o detalhe fica no servidor e não vai para o navegador.

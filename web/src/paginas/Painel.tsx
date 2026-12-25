@@ -67,7 +67,7 @@ export function Painel({ usuario, aoConversar }: Props) {
     .flatMap((meta) => meta.blocos.map((bloco) => ({ ...bloco, materia: meta.materia })))
     .sort((a, b) => a.data.localeCompare(b.data) || a.inicioMinuto - b.inicioMinuto)
   const sugestao = sugerirAtividade(materias, semana.metas, [...sessoes, ...anteriores])
-  const [ultima] = historico.semanas
+  const [ultima] = historico
   const ficouFaltando = ultima?.inicio === somarDias(inicio, -7) && ultima.alcancadas < ultima.metas
 
   return (

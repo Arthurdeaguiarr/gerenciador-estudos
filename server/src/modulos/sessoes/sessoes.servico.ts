@@ -1,4 +1,4 @@
-import { emBrasilia, meiaNoiteEmBrasilia, somarDias } from '../../dominio/datas.js'
+import { descreverHorario, emBrasilia, meiaNoiteEmBrasilia, somarDias } from '../../dominio/datas.js'
 import { duracaoEmMinutos } from '../../dominio/progresso.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import * as repositorio from './sessoes.repositorio.js'
@@ -20,7 +20,8 @@ export async function listarDaSemana(usuarioId: number, semana: string) {
   }
 }
 
-// As sessões encerradas entre dois dias, no formato que os cálculos usam.
+// As sessões encerradas entre dois dias, no formato que os cálculos usam. Iniciar e encerrar
+// sem querer (menos de 1 minuto) não conta como estudo.
 export async function listarFeitas(usuarioId: number, desde: string, antesDe: string) {
   const sessoes = await repositorio.listar(
     usuarioId,
@@ -28,7 +29,7 @@ export async function listarFeitas(usuarioId: number, desde: string, antesDe: st
     meiaNoiteEmBrasilia(antesDe),
   )
   return sessoes.flatMap(({ inicio, fim, atividade }) =>
-    fim
+    fim && duracaoEmMinutos({ inicio, fim }) > 0
       ? [{ inicio, fim, tipo: atividade.tipo, materiaId: atividade.materia.id, materia: atividade.materia.nome }]
       : [],
   )
@@ -94,7 +95,7 @@ async function salvar(
   const { sessao, sobreposta } = await repositorio.salvar(usuarioId, dados, id)
   if (sobreposta) {
     const mensagem = sobreposta.fim
-      ? `Já existe uma sessão de ${sobreposta.atividade.nome} nesse horário (${descrever(sobreposta.inicio)}).`
+      ? `Já existe uma sessão de ${sobreposta.atividade.nome} nesse horário (${descreverHorario(emBrasilia(sobreposta.inicio))}).`
       : 'O cronômetro está rodando nesse horário. Encerre-o primeiro.'
     throw new ErroApp(409, 'SESSAO_SOBREPOSTA', mensagem)
   }
@@ -117,13 +118,6 @@ async function buscar(usuarioId: number, id: number) {
 
 function naoEncontrada() {
   return new ErroApp(404, 'NAO_ENCONTRADO', 'Sessão não encontrada.')
-}
-
-function descrever(instante: Date) {
-  const { data, minuto } = emBrasilia(instante)
-  const [, mes, dia] = data.split('-')
-  const hora = String(Math.floor(minuto / 60)).padStart(2, '0')
-  return `${dia}/${mes} às ${hora}:${String(minuto % 60).padStart(2, '0')}`
 }
 
 function paraResposta(sessao: SessaoDoBanco) {

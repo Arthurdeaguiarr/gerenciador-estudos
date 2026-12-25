@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { dataParaTexto, somarDias, textoParaData } from '../../dominio/datas.js'
 import { conferirPlano } from '../../dominio/plano.js'
 import { somarPorMateria } from '../../dominio/progresso.js'
+import { emFila } from '../../fila.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import { ERRO_FIM, esquemaSemana, terminaDepois } from '../../validacao.js'
 import * as materias from '../materias/materias.repositorio.js'
@@ -60,7 +61,6 @@ export async function buscarPendente(usuarioId: number) {
   const nomes = new Map((await materias.listar(usuarioId)).map((m) => [m.id, m.nome]))
   return {
     id: proposta.id,
-    tipo: proposta.tipo,
     semanaInicio: dataParaTexto(proposta.semanaInicio),
     resumo: conteudo.resumo,
     metas: conteudo.metas.map((meta) => ({
@@ -77,7 +77,11 @@ export async function recusar(usuarioId: number, id: number) {
   if (!(await repositorio.recusar(usuarioId, id))) throw naoEncontrada()
 }
 
-export async function confirmar(usuarioId: number, id: number) {
+export function confirmar(usuarioId: number, id: number) {
+  return emFila(usuarioId, () => conferirEConfirmar(usuarioId, id))
+}
+
+async function conferirEConfirmar(usuarioId: number, id: number) {
   const proposta = await repositorio.buscarPendente(usuarioId)
   if (proposta?.id !== id) throw naoEncontrada()
 

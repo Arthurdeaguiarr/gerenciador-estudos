@@ -1,4 +1,4 @@
-import { diaDaSemana, somarDias } from './datas.js'
+import { descreverHorario, diaDaSemana, somarDias } from './datas.js'
 import { cabeEm, horariosLivres, temSobreposicao, type Intervalo } from './horarios.js'
 import { quantoFalta, type Realizado, type Tipo } from './progresso.js'
 
@@ -108,8 +108,5 @@ export function conferirPlano(
 }
 
 function descrever(bloco: { data: string; inicioMinuto: number }) {
-  const [, mes, dia] = bloco.data.split('-')
-  const hora = String(Math.floor(bloco.inicioMinuto / 60)).padStart(2, '0')
-  const minuto = String(bloco.inicioMinuto % 60).padStart(2, '0')
-  return `${dia}/${mes} às ${hora}:${minuto}`
+  return descreverHorario({ data: bloco.data, minuto: bloco.inicioMinuto })
 }

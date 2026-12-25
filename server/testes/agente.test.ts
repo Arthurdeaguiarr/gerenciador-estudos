@@ -279,9 +279,11 @@ test('limite de uso do Gemini avisa na hora; falha do Google tenta mais uma vez'
   expect(resposta.body.erro.codigo).toBe('LIMITE_IA')
   expect(rede).toHaveBeenCalledTimes(1)
 
-  rede.mockResolvedValueOnce(falha(503))
+  const comeco = performance.now()
+  rede.mockResolvedValueOnce(falha(503, '20'))
   rede.mockResolvedValueOnce(Response.json({ id: '1', status: 'completed', steps: [texto('Oi.')] }))
   expect((await pedir()).body.texto).toBe('Oi.')
+  expect(performance.now() - comeco).toBeLessThan(4000) // não espera os 20s pedidos
 })
 
 test('recusa conversas fora do formato', async () => {
@@ -292,4 +294,41 @@ test('recusa conversas fora do formato', async () => {
   expect((await enviar([{ autor: 'system', texto: 'Oi' }])).status).toBe(400)
   expect((await enviar([usuario, { autor: 'assistente', texto: 'Oi' }])).status).toBe(400)
   expect((await enviar(Array(11).fill(usuario))).status).toBe(400)
+
+  // Uma resposta longa da IA volta na próxima mensagem e não pode travar a conversa.
+  simularIA([texto('Certo.')])
+  const longa = { autor: 'assistente', texto: 'a'.repeat(9000) }
+  expect((await enviar([usuario, longa, usuario])).status).toBe(200)
+  expect((await enviar([{ autor: 'usuario', texto: 'a'.repeat(2001) }])).status).toBe(400)
+})
+
+test('arquivar uma matéria libera os horários dela para outra', async () => {
+  const { ana, react, pedir, plano } = await montar()
+  const ingles = await criarMateria(ana, 'Inglês')
+  const { body: meta } = await ana
+    .post('/api/metas')
+    .send({ materiaId: ingles.id, semanaInicio, minutosTeoria: 60, minutosPratica: 0 })
+  const bloco = { data: quinta, inicioMinuto: 480, fimMinuto: 540, tipo: 'TEORIA' }
+  await ana.put(`/api/metas/${meta.id}/blocos`).send([bloco]).expect(200)
+  await ana.patch(`/api/materias/${ingles.id}`).send({ arquivada: true }).expect(200)
+
+  simularIA([usar('propor_plano', plano())], [texto('Não coube.')])
+  expect((await pedir()).body.proposta?.metas).toMatchObject([{ materiaId: react.id }])
+})
+
+test('duas abas não gravam horários sobrepostos', async () => {
+  const { ana, pedir, plano } = await montar()
+  const ingles = await criarMateria(ana, 'Inglês')
+  const { body: meta } = await ana
+    .post('/api/metas')
+    .send({ materiaId: ingles.id, semanaInicio, minutosTeoria: 60, minutosPratica: 0 })
+  simularIA([usar('propor_plano', plano())])
+  const { id } = (await pedir()).body.proposta
+
+  const bloco = { data: quinta, inicioMinuto: 480, fimMinuto: 540, tipo: 'TEORIA' }
+  const respostas = await Promise.all([
+    ana.post(`/api/propostas/${id}/confirmar`),
+    ana.put(`/api/metas/${meta.id}/blocos`).send([bloco]),
+  ])
+  expect(respostas.filter((r) => r.status >= 400)).toHaveLength(1) // só uma das duas passa
 })

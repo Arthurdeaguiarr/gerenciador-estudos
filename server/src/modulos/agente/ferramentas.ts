@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { diaDaSemana, somarDias } from '../../dominio/datas.js'
+import { DIAS, diaDaSemana, somarDias } from '../../dominio/datas.js'
 import { livresNoDia } from '../../dominio/plano.js'
 import { quantoFalta } from '../../dominio/progresso.js'
 import { esquemaSemana } from '../../validacao.js'
@@ -12,8 +12,6 @@ import * as propostas from './propostas.servico.js'
 
 // Nenhuma ferramenta grava metas: o máximo é criar uma proposta.
 // O usuarioId vem do login e nunca é um parâmetro que a IA possa escolher.
-
-export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
 // Não vão na descrição das ferramentas, porque o Gemini pode recusar esquemas complexos.
 // Nada se perde: o Zod confere todos eles quando a resposta chega.

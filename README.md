@@ -47,14 +47,23 @@ conteúdo enviado para melhorar os produtos; no plano pago, não.
 
 ## Produção
 
+Variáveis de ambiente, além das que estão em `server/.env.example`:
+
+- `PROXIES=1`: quase toda hospedagem põe um proxy na frente do app. Sem isso, o limite de tentativas de
+  login trata todos os visitantes como um só.
+- `JWT_SECRET`: gere um novo com `openssl rand -hex 32`. Não use o do seu computador.
+- `DATABASE_URL`: em um MySQL de fora do servidor, acrescente `?ssl=true` ao fim. Use um usuário só deste
+  banco, e não o `root`.
+
 ```bash
-cd web && npm ci && npm run build
-cd ../server && npm ci && npm run build
-npx prisma migrate deploy
-NODE_ENV=production npm start
+cd web && npm ci --include=dev && npm run build
+cd ../server && npm ci --include=dev && npm run build
+npx prisma migrate deploy # cria ou atualiza as tabelas
+npm start
 ```
 
-O Express entrega a interface e a API na mesma porta. Use HTTPS: o cookie de login exige.
+O Express entrega a interface e a API na mesma porta. Use HTTPS: o cookie de login exige. Rode um servidor só:
+os limites de tentativas e a fila de gravações ficam na memória dele.
 
 ## Documentação
 

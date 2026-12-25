@@ -1,6 +1,7 @@
 import { ehErroPrisma } from '../../banco.js'
 import { dataParaTexto, emBrasilia, somarDias, textoParaData } from '../../dominio/datas.js'
 import { conferirBlocos, ehFuturo, type Agenda, type Bloco } from '../../dominio/plano.js'
+import { emFila } from '../../fila.js'
 import { ErroApp } from '../../middlewares/erros.js'
 import * as agenda from '../agenda/agenda.repositorio.js'
 import * as repositorio from './metas.repositorio.js'
@@ -68,7 +69,11 @@ export async function excluir(usuarioId: number, id: number) {
   await repositorio.excluir(usuarioId, id)
 }
 
-export async function distribuir(usuarioId: number, metaId: number, blocos: Bloco[]) {
+export function distribuir(usuarioId: number, metaId: number, blocos: Bloco[]) {
+  return emFila(usuarioId, () => conferirEDistribuir(usuarioId, metaId, blocos))
+}
+
+async function conferirEDistribuir(usuarioId: number, metaId: number, blocos: Bloco[]) {
   const meta = await buscarMeta(usuarioId, metaId)
   const semana = await carregarSemana(usuarioId, dataParaTexto(meta.semanaInicio))
   const { agora } = semana.agenda

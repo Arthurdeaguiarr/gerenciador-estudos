@@ -18,14 +18,7 @@ export type Semana = {
   metas: Meta[]
   semMeta: (Realizado & { materiaId: number; materia: string })[]
 }
-export type SemanaPassada = {
-  inicio: string
-  minutosPlanejados: number
-  minutosRealizados: number
-  diasEstudados: number
-  metas: number
-  alcancadas: number
-}
+type SemanaPassada = { inicio: string; metas: number; alcancadas: number }
 
 export function buscarSemana(inicio: string) {
   return chamarApi<Semana>('GET', `/semanas/${inicio}`)
@@ -37,7 +30,7 @@ export function prepararSemana(inicio: string) {
 }
 
 export function buscarHistorico() {
-  return chamarApi<{ semanasSeguidas: number; semanas: SemanaPassada[] }>('GET', '/semanas')
+  return chamarApi<SemanaPassada[]>('GET', '/semanas')
 }
 
 export function criarMeta(dados: Minutos & { materiaId: number; semanaInicio: string }) {

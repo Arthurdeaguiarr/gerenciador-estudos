@@ -93,6 +93,13 @@ test('cronômetro: inicia, bloqueia outro, encerra uma vez', async () => {
   await registrar(hora('12:25'), hora('12:40')).expect(201)
 })
 
+test('iniciar e encerrar sem querer não conta como dia de estudo', async () => {
+  const { ana, materia } = await preparar()
+  const { body } = await ana.post('/api/sessoes/cronometro').send({ atividadeId: materia.teoria })
+  await ana.post(`/api/sessoes/${body.id}/encerrar`).expect(200)
+  expect((await ana.get('/api/dashboard')).body).toMatchObject({ dias: [], semanasSeguidas: 0 })
+})
+
 test('a sessão que atravessa a meia-noite de sábado fica na semana em que começou', async () => {
   const { ana, registrar } = await preparar()
   // Sábado 23h30 a domingo 0h30: em UTC, as duas pontas já são domingo.

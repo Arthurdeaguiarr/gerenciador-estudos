@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import type { CookieOptions, NextFunction, Request, Response } from 'express'
 import { jwtVerify, SignJWT } from 'jose'
 import { env } from '../env.js'
+import { buscarComSenha } from '../modulos/auth/auth.repositorio.js'
 import { ErroApp } from './erros.js'
 
 // Acrescenta usuarioId ao tipo Request do Express. Só tem valor depois de autenticar().
@@ -22,8 +24,17 @@ const opcoesCookie: CookieOptions = {
   secure: process.env.NODE_ENV === 'production', // só HTTPS em produção
 }
 
+// Um resumo do hash da senha vai dentro do token. Se a senha muda, o resumo muda junto,
+// e os logins abertos em outros aparelhos deixam de valer.
+function resumoDaSenha(senhaHash: string) {
+  return createHash('sha256').update(senhaHash).digest('base64url')
+}
+
 export async function iniciarLogin(res: Response, usuarioId: number) {
-  const token = await new SignJWT()
+  const usuario = await buscarComSenha(usuarioId)
+  if (!usuario) throw semLogin()
+
+  const token = await new SignJWT({ senha: resumoDaSenha(usuario.senhaHash) })
     .setProtectedHeader({ alg: 'HS256' }) // método de assinatura
     .setSubject(String(usuarioId)) // de quem é o token
     .setIssuedAt() // quando foi criado
@@ -41,14 +52,21 @@ export function encerrarLogin(res: Response) {
 }
 
 export async function autenticar(req: Request, _res: Response, next: NextFunction) {
-  try {
-    const { payload } = await jwtVerify(req.cookies[NOME_COOKIE], chave, {
-      algorithms: ['HS256'],
-    })
-    req.usuarioId = Number(payload.sub)
-  } catch {
-    // Sem cookie, token vencido ou adulterado: para quem chama, é tudo falta de login.
-    throw new ErroApp(401, 'NAO_AUTENTICADO', 'Entre na sua conta para continuar.')
-  }
+  // Sem cookie, token vencido ou adulterado: para quem chama, é tudo falta de login.
+  const { payload } = await jwtVerify(req.cookies[NOME_COOKIE], chave, {
+    algorithms: ['HS256'],
+  }).catch(() => {
+    throw semLogin()
+  })
+
+  // O token está certo, mas a conta pode ter sido excluída ou a senha trocada.
+  const usuario = await buscarComSenha(Number(payload.sub))
+  if (!usuario || payload.senha !== resumoDaSenha(usuario.senhaHash)) throw semLogin()
+
+  req.usuarioId = usuario.id
   next()
+}
+
+function semLogin() {
+  return new ErroApp(401, 'NAO_AUTENTICADO', 'Entre na sua conta para continuar.')
 }

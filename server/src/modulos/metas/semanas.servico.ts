@@ -106,21 +106,16 @@ async function carregarPeriodo(usuarioId: number, desde: string, atual: string) 
   }
 }
 
+// As últimas 12 semanas, da mais nova para a mais antiga, sem as vazias nem a atual.
 export async function historico(usuarioId: number) {
-  const hoje = emBrasilia(new Date()).data
-  const atual = inicioDaSemana(hoje)
-  const { sessoes, metas } = await carregarPeriodo(usuarioId, somarDias(atual, -UM_ANO * 7), atual)
+  const atual = inicioDaSemana(emBrasilia(new Date()).data)
+  const inicio = somarDias(atual, -12 * 7)
+  const { sessoes, metas } = await carregarPeriodo(usuarioId, inicio, atual)
 
-  // As últimas 12 semanas, da mais nova para a mais antiga, sem as vazias.
-  const semanas = resumirSemanas(sessoes, metas, somarDias(atual, -12 * 7), 12)
+  return resumirSemanas(sessoes, metas, inicio, 12)
     .reverse()
     .filter((semana) => semana.metas > 0 || semana.diasEstudados > 0)
-    .map(({ minutosTeoria, minutosPratica, ...semana }) => ({
-      ...semana,
-      minutosRealizados: minutosTeoria + minutosPratica,
-    }))
-
-  return { semanasSeguidas: semanasSeguidas(sessoes, hoje), semanas }
+    .map(({ inicio, metas, alcancadas }) => ({ inicio, metas, alcancadas }))
 }
 
 // Os números do dashboard. "quantas" conta com a semana atual.
