@@ -17,7 +17,7 @@ import { Aviso } from '../componentes/Aviso'
 import { Cronometro } from '../componentes/Cronometro'
 import { FormularioSessao } from '../componentes/FormularioSessao'
 import { Janela } from '../componentes/Janela'
-import { Carregando, Pagina, Secao } from '../componentes/Pagina'
+import { ABAS_DO_PROGRESSO, Carregando, Pagina } from '../componentes/Pagina'
 import { nomeDoTipo } from '../componentes/SeletorTipo'
 import { diaEMes, hojeEmBrasilia, inicioDaSemana, nomeDoDia, paraLocal, somarDias } from '../datas'
 import { duracao } from '../horas'
@@ -74,19 +74,23 @@ export function Sessoes() {
     })
   }
 
+  const cabecalho = { titulo: 'Progresso', descricao: 'Cronômetro e histórico', abas: ABAS_DO_PROGRESSO }
   if (!lista || !materias) {
-    return <Pagina titulo="Sessões de estudo"><Carregando erro={erroAoCarregar} /></Pagina>
+    return <Pagina {...cabecalho}><Carregando erro={erroAoCarregar} /></Pagina>
   }
 
   const ativas = materias.filter((materia) => !materia.arquivadaEm)
-  const dias = [...new Set(lista.sessoes.map(diaDa))] // na ordem da lista, sem repetir
+  // Quem inicia e encerra sem querer não precisa ver uma linha de 0min.
+  const visiveis = lista.sessoes.filter((sessao) => sessao.minutos)
+  const ocultas = lista.sessoes.some((sessao) => sessao.fim && !sessao.minutos)
+  const dias = [...new Set(visiveis.map(diaDa))] // na ordem da lista, sem repetir
   const temAtividade = ativas.some((materia) => materia.atividades.length > 0)
 
   return (
     <Pagina
-      titulo="Sessões de estudo"
+      {...cabecalho}
       acoes={temAtividade && (
-        <Button label="Registrar estudo passado" icon={<Icon icon={Plus} />} onClick={() => setAberta('nova')} />
+        <Button size="lg" label="Registrar estudo passado" icon={<Icon icon={Plus} />} onClick={() => setAberta('nova')} />
       )}
     >
       {temAtividade || lista.emAndamento ? (
@@ -99,62 +103,51 @@ export function Sessoes() {
         />
       )}
 
-      <Secao
-        titulo={`${diaEMes(semana)} a ${diaEMes(somarDias(semana, 6))}`}
-        acoes={
-          <HStack gap={1}>
-            <IconButton
-              variant="ghost" icon={<Icon icon={ChevronLeft} />} label="Semana anterior"
-              onClick={() => setSemana(somarDias(semana, -7))}
-            />
-            <IconButton
-              variant="ghost" icon={<Icon icon={ChevronRight} />} label="Semana seguinte"
-              isDisabled={semana >= semanaAtual} onClick={() => setSemana(somarDias(semana, 7))}
-            />
-          </HStack>
-        }
-      >
-        <Aviso tipo="error" texto={erro || erroAoCarregar} />
-        {lista.sessoes.length === 0 ? (
-          <Text as="p" color="secondary">Nenhuma sessão nesta semana.</Text>
-        ) : (
-          <VStack gap={4}>
-            {dias.map((dia) => {
-              const doDia = lista.sessoes.filter((sessao) => diaDa(sessao) === dia)
-              const total = doDia.reduce((soma, sessao) => soma + (sessao.minutos ?? 0), 0)
-              return (
-                <Card key={dia} padding={5}>
-                  <VStack gap={2}>
-                    <HStack justify="between" align="center" gap={2}>
-                      <Heading level={3}>{nomeDoDia(dia)}</Heading>
-                      <Text color="secondary" hasTabularNumbers>{duracao(total)}</Text>
-                    </HStack>
-                    <List hasDividers edge="flush">
-                      {doDia.map((sessao) => (
-                        <ListItem
-                          key={sessao.id}
-                          label={`${sessao.materia}: ${sessao.atividade}`}
-                          description={
-                            <Text type="supporting" hasTabularNumbers>
-                              {descreverHorario(sessao)}, {duracao(sessao.minutos ?? 0)} de {nomeDoTipo(sessao.tipo).toLowerCase()}
-                            </Text>
-                          }
-                          endContent={
-                            <HStack gap={1}>
-                              <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar sessão de ${sessao.atividade}`} onClick={() => setAberta(sessao)} />
-                              <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir sessão de ${sessao.atividade}`} onClick={() => excluir(sessao)} />
-                            </HStack>
-                          }
-                        />
-                      ))}
-                    </List>
-                  </VStack>
-                </Card>
-              )
-            })}
-          </VStack>
-        )}
-      </Secao>
+      <HStack justify="between" align="center">
+        <Heading level={3} accessibilityLevel={2}>{diaEMes(semana)} a {diaEMes(somarDias(semana, 6))}</Heading>
+        <HStack gap={1}>
+          <IconButton
+            size="lg" variant="ghost" icon={<Icon icon={ChevronLeft} />} label="Semana anterior"
+            onClick={() => setSemana(somarDias(semana, -7))}
+          />
+          <IconButton
+            size="lg" variant="ghost" icon={<Icon icon={ChevronRight} />} label="Semana seguinte"
+            isDisabled={semana >= semanaAtual} onClick={() => setSemana(somarDias(semana, 7))}
+          />
+        </HStack>
+      </HStack>
+      <Aviso tipo="error" texto={erro || erroAoCarregar} />
+      {visiveis.length === 0 && <Text as="p" color="secondary">Nenhuma sessão nesta semana.</Text>}
+      {dias.map((dia) => {
+        const doDia = visiveis.filter((sessao) => diaDa(sessao) === dia)
+        const total = doDia.reduce((soma, sessao) => soma + (sessao.minutos ?? 0), 0)
+        return (
+          <Card key={dia} padding={4}>
+            <VStack gap={2}>
+              <HStack justify="between" align="center" gap={2}>
+                <Heading level={4} accessibilityLevel={3}>{nomeDoDia(dia)}</Heading>
+                <Text type="supporting" hasTabularNumbers>{duracao(total)}</Text>
+              </HStack>
+              <List hasDividers>
+                {doDia.map((sessao) => (
+                  <ListItem
+                    key={sessao.id}
+                    label={sessao.materia}
+                    description={`${descreverHorario(sessao)}, ${sessao.atividade}, ${nomeDoTipo(sessao.tipo).toLowerCase()}`}
+                    endContent={
+                      <HStack gap={1}>
+                        <IconButton size="lg" variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar sessão de ${sessao.atividade}`} onClick={() => setAberta(sessao)} />
+                        <IconButton size="lg" variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir sessão de ${sessao.atividade}`} onClick={() => excluir(sessao)} />
+                      </HStack>
+                    }
+                  />
+                ))}
+              </List>
+            </VStack>
+          </Card>
+        )
+      })}
+      {ocultas && <Text type="supporting">Sessões com menos de 1 minuto ficam ocultas.</Text>}
 
       {aberta === 'nova' && (
         <Janela titulo="Registrar estudo" aoFechar={() => setAberta(null)}>

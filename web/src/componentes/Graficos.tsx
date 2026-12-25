@@ -1,7 +1,7 @@
 import { Text } from '@astryxdesign/core/Text'
 import { Tooltip } from '@astryxdesign/core/Tooltip'
 import type { DiaEstudado, ResumoMateria, ResumoSemana } from '../api/dashboard'
-import { DIAS, diaEMes, hojeEmBrasilia, somarDias } from '../datas'
+import { diaEMes, hojeEmBrasilia, somarDias } from '../datas'
 import '../estilos/graficos.css'
 import { duracao } from '../horas'
 
@@ -15,57 +15,32 @@ export function Legenda({ comPlanejado }: { comPlanejado: boolean }) {
   )
 }
 
-// O maior valor da escala e o passo entre as linhas, em minutos redondos.
-function escala(maximo: number) {
-  const passo = [15, 30, 60, 120, 300, 600, 1200].find((p) => maximo <= p * 4) ?? 2400
-  return { passo, topo: Math.max(passo, Math.ceil(maximo / passo) * passo) }
-}
-
 // Uma coluna por semana: prática e teoria empilhadas, e um traço no planejado.
+// Os valores aparecem ao passar o mouse, pelo teclado e em "Ver os números".
 export function ColunasPorSemana({ semanas }: { semanas: ResumoSemana[] }) {
-  const maximo = Math.max(...semanas.map((s) => Math.max(s.minutosTeoria + s.minutosPratica, s.minutosPlanejados)))
-  const { passo, topo } = escala(maximo)
-  const linhas = Array.from({ length: topo / passo + 1 }, (_, i) => i * passo)
-  const altura = (minutos: number) => `${(minutos / topo) * 100}%`
-  // Com muitas semanas, só algumas datas cabem. A semana atual sempre aparece.
-  const pulo = Math.ceil(semanas.length / 6)
+  const maximo = Math.max(1, ...semanas.map((s) => Math.max(s.minutosTeoria + s.minutosPratica, s.minutosPlanejados)))
+  const altura = (minutos: number) => `${(minutos / maximo) * 100}%`
 
   return (
-    <div className="grafico colunas">
-      <div className="colunas-escala" aria-hidden>
-        {linhas.map((minutos) => (
-          <span key={minutos} style={{ bottom: altura(minutos) }}>
-            <Text type="supporting" hasTabularNumbers>{minutos === 0 ? '0' : duracao(minutos)}</Text>
-          </span>
-        ))}
-      </div>
-      <div className="colunas-area">
-        {linhas.map((minutos) => (
-          <div key={minutos} className="colunas-linha" style={{ bottom: altura(minutos) }} />
-        ))}
-        <div className="colunas-semanas">
-          {semanas.map((semana) => {
-            const texto = descrever(semana)
-            return (
-              <Tooltip key={semana.inicio} content={texto}>
-                <div className="coluna" role="img" tabIndex={0} aria-label={texto}>
-                  {semana.minutosTeoria > 0 && <i className="cor-teoria" style={{ height: altura(semana.minutosTeoria) }} />}
-                  {semana.minutosPratica > 0 && <i className="cor-pratica" style={{ height: altura(semana.minutosPratica) }} />}
-                  {semana.minutosPlanejados > 0 && <b style={{ bottom: altura(semana.minutosPlanejados) }} />}
-                </div>
-              </Tooltip>
-            )
-          })}
-        </div>
+    <div className="grafico">
+      <div className="colunas">
+        {semanas.map((semana) => {
+          const texto = descrever(semana)
+          return (
+            <Tooltip key={semana.inicio} content={texto}>
+              <div className="coluna" role="img" tabIndex={0} aria-label={texto}>
+                {semana.minutosTeoria > 0 && <i className="cor-teoria" style={{ height: altura(semana.minutosTeoria) }} />}
+                {semana.minutosPratica > 0 && <i className="cor-pratica" style={{ height: altura(semana.minutosPratica) }} />}
+                {semana.minutosTeoria + semana.minutosPratica === 0 && <i className="coluna-vazia" />}
+                {semana.minutosPlanejados > 0 && <b style={{ bottom: altura(semana.minutosPlanejados) }} />}
+              </div>
+            </Tooltip>
+          )
+        })}
       </div>
       <div className="colunas-datas" aria-hidden>
-        {semanas.map((semana, i) => (
-          <span key={semana.inicio}>
-            {(semanas.length - 1 - i) % pulo === 0 && (
-              <Text type="supporting" hasTabularNumbers>{diaEMes(semana.inicio)}</Text>
-            )}
-          </span>
-        ))}
+        <Text type="supporting" hasTabularNumbers>{diaEMes(semanas[0]!.inicio)}</Text>
+        <Text type="supporting">Esta semana</Text>
       </div>
     </div>
   )
@@ -103,26 +78,16 @@ export function Constancia({ inicio, semanas, dias }: { inicio: string; semanas:
   const datas = Array.from({ length: semanas * 7 }, (_, i) => somarDias(inicio, i))
 
   return (
-    <div className="constancia">
-      <div className="constancia-nomes" aria-hidden>
-        {DIAS.map((nome) => <Text key={nome} type="supporting">{nome.slice(0, 3)}</Text>)}
-      </div>
-      <div className="constancia-dias" role="img" aria-label={`Você estudou em ${dias.length} dias do período.`}>
-        {datas.map((data) => {
-          const minutos = minutosPorDia.get(data) ?? 0
-          return (
-            <i
-              key={data} data-nivel={nivel(minutos)} data-futuro={data > hoje}
-              title={`${diaEMes(data)}: ${minutos > 0 ? duracao(minutos) : 'sem estudo'}`}
-            />
-          )
-        })}
-      </div>
-      <div className="constancia-legenda" aria-hidden>
-        <Text type="supporting">Menos</Text>
-        {[0, 1, 2, 3, 4].map((n) => <i key={n} data-nivel={n} />)}
-        <Text type="supporting">Mais</Text>
-      </div>
+    <div className="constancia" role="img" aria-label={`Você estudou em ${dias.length} dias do período.`}>
+      {datas.map((data) => {
+        const minutos = minutosPorDia.get(data) ?? 0
+        return (
+          <i
+            key={data} data-nivel={nivel(minutos)} data-futuro={data > hoje}
+            title={`${diaEMes(data)}: ${minutos > 0 ? duracao(minutos) : 'sem estudo'}`}
+          />
+        )
+      })}
     </div>
   )
 }

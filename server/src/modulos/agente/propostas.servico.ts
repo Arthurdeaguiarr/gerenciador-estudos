@@ -35,7 +35,7 @@ export const esquemaProposta = z.object({
         .refine(terminaDepois, ERRO_FIM),
     )
     .max(200),
-  resumo: z.string().trim().min(1).max(1000).describe('Uma ou duas frases para o usuário, em português'),
+  resumo: z.string().trim().min(1).max(1000).describe('Uma ou duas frases para o usuário, em português. Não cite totais: a tela já mostra'),
 })
 
 type Conteudo = z.infer<typeof esquemaProposta>

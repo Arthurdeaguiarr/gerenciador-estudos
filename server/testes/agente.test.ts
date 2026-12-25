@@ -1,8 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { prisma } from '../src/banco.js'
 import { ErroApp } from '../src/middlewares/erros.js'
-import { ia } from '../src/modulos/agente/ia.js'
+import { ia, type Passo } from '../src/modulos/agente/ia.js'
 import { criarMateria, entrarComo, limparBanco } from './ajudantes.js'
 
 // Quarta, 23/12/2026, 12h em Brasília. A IA é trocada por respostas prontas.
@@ -16,20 +15,21 @@ afterEach(() => {
 })
 afterAll(() => prisma.$disconnect())
 
-type Bloco = { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: unknown }
-
-const texto = (text: string): Bloco => ({ type: 'text', text })
-const usar = (name: string, input: unknown): Bloco => ({ type: 'tool_use', id: `t${Math.random()}`, name, input })
+const texto = (text: string): Passo => ({ type: 'model_output', content: [{ type: 'text', text }] })
+const usar = (name: string, entrada: object): Passo => ({
+  type: 'function_call',
+  id: `t${Math.random()}`,
+  name,
+  arguments: { ...entrada },
+})
 
 // Cada item é uma resposta da IA, na ordem. A última se repete.
-function simularIA(...respostas: Bloco[][]) {
+function simularIA(...respostas: Passo[][]) {
   let vez = 0
   const pedidos: Parameters<typeof ia.responder>[0][] = []
   vi.spyOn(ia, 'responder').mockImplementation(async (pedido) => {
-    pedidos.push({ ...pedido, mensagens: [...pedido.mensagens] })
-    const content = respostas[Math.min(vez++, respostas.length - 1)]!
-    const stop_reason = content.some((bloco) => bloco.type === 'tool_use') ? 'tool_use' : 'end_turn'
-    return { content, stop_reason } as unknown as Anthropic.Beta.BetaMessage
+    pedidos.push({ ...pedido, passos: [...pedido.passos] })
+    return respostas[Math.min(vez++, respostas.length - 1)]!
   })
   return pedidos
 }
@@ -67,8 +67,7 @@ async function montar() {
   return { ana, react, pedir, plano }
 }
 
-const erroDaVolta = (pedido: { mensagens: Anthropic.Beta.BetaMessageParam[] } | undefined) =>
-  JSON.stringify(pedido?.mensagens.at(-1)?.content)
+const erroDaVolta = (pedido: { passos: Passo[] } | undefined) => JSON.stringify(pedido?.passos.at(-1))
 
 test('consulta, propõe, e só a confirmação grava as metas e libera o painel', async () => {
   const { ana, react, pedir, plano } = await montar()
@@ -131,11 +130,9 @@ test('para depois de cinco ferramentas', async () => {
   let voltas = 0
   vi.spyOn(ia, 'responder').mockImplementation(async (pedido) => {
     voltas++
-    const content = pedido.podeUsarFerramentas
+    return pedido.podeUsarFerramentas
       ? [usar('consultar_semana', { semanaInicio })]
       : [texto('Não consegui fechar o plano.')]
-    const stop_reason = pedido.podeUsarFerramentas ? 'tool_use' : 'end_turn'
-    return { content, stop_reason } as unknown as Anthropic.Beta.BetaMessage
   })
   expect((await pedir()).body).toEqual({ texto: 'Não consegui fechar o plano.', proposta: null })
   expect(voltas).toBe(6)
@@ -232,12 +229,59 @@ test('IA fora do ar responde 503 e o resto do app continua', async () => {
 
 test('erros do cliente da IA viram 503', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  const pedido = { instrucoes: '', ferramentas: [], mensagens: [], podeUsarFerramentas: false }
+  const pedido = { instrucoes: '', ferramentas: [], passos: [], podeUsarFerramentas: false }
   // Prazo já esgotado: o pedido é cancelado antes de sair.
   await expect(ia.responder({ ...pedido, prazo: AbortSignal.abort() })).rejects.toMatchObject({
     status: 503,
     codigo: 'IA_INDISPONIVEL',
   })
+})
+
+// Aqui só a rede é falsa: o pedido passa pelo SDK do Gemini de verdade.
+test('conversa com o Gemini: envia as ferramentas e devolve o resultado', async () => {
+  const { pedir } = await montar()
+  const pensar = { type: 'thought', signature: 'abc' }
+  const chamada = { type: 'function_call', id: 'c1', name: 'consultar_semana', arguments: { semanaInicio } }
+  const respostas = [
+    { id: '1', status: 'requires_action', steps: [pensar, chamada] },
+    { id: '2', status: 'completed', steps: [texto('Tudo certo.')] },
+  ]
+  const enviados: any[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada, opcoes) => {
+    enviados.push(await new Request(entrada, opcoes).json())
+    return Response.json(respostas[enviados.length - 1])
+  })
+
+  expect((await pedir()).body).toEqual({ texto: 'Tudo certo.', proposta: null })
+  expect(enviados[0]).toMatchObject({ model: 'gemini-3.5-flash-lite', store: false })
+  // A grade inteira vai em toda conversa, mesmo com a manhã de quarta já passada.
+  expect(enviados[0].system_instruction).toContain('["quarta, 8h00 às 14h00","quinta, 8h00 às 14h00"]')
+  expect(enviados[0].tools).toHaveLength(4)
+  expect(JSON.stringify(enviados[0].tools)).not.toMatch(/"(pattern|maxItems|minimum|\$schema)"/)
+  // O pensamento e o pedido voltam como vieram, seguidos do resultado.
+  expect(enviados[1].input.slice(1)).toMatchObject([
+    pensar,
+    chamada,
+    { type: 'function_result', call_id: 'c1', name: 'consultar_semana', is_error: false },
+  ])
+})
+
+test('limite de uso do Gemini avisa na hora; falha do Google tenta mais uma vez', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { pedir } = await montar()
+  const rede = vi.spyOn(globalThis, 'fetch')
+  const falha = (status: number, espera = '0') =>
+    Response.json({ error: { message: 'falhou' } }, { status, headers: { 'retry-after': espera } })
+
+  rede.mockResolvedValueOnce(falha(429, '20'))
+  const resposta = await pedir()
+  expect(resposta.status).toBe(429)
+  expect(resposta.body.erro.codigo).toBe('LIMITE_IA')
+  expect(rede).toHaveBeenCalledTimes(1)
+
+  rede.mockResolvedValueOnce(falha(503))
+  rede.mockResolvedValueOnce(Response.json({ id: '1', status: 'completed', steps: [texto('Oi.')] }))
+  expect((await pedir()).body.texto).toBe('Oi.')
 })
 
 test('recusa conversas fora do formato', async () => {

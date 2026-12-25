@@ -32,33 +32,10 @@
 
 /* Colunas por semana */
 .colunas {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-}
-.colunas-area {
-  position: relative;
-  height: 220px;
-}
-.colunas-escala {
-  position: relative;
-  min-width: 32px;
-}
-.colunas-escala > * {
-  position: absolute;
-  right: 0;
-  transform: translateY(50%);
-}
-.colunas-linha {
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: var(--color-border);
-}
-.colunas-semanas {
-  position: absolute;
-  inset: 0;
   display: flex;
+  gap: 6px;
+  height: 96px;
+  border-bottom: 1px solid var(--color-border-emphasized);
 }
 .coluna {
   position: relative;
@@ -67,48 +44,39 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  align-items: center;
   gap: 2px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .coluna:hover,
-.coluna:focus-visible {
-  background: var(--color-accent-muted);
-}
-.coluna > i {
-  width: 62%;
-  max-width: 24px;
-}
+.coluna:focus-visible { background: var(--color-accent-muted); }
 /* Só a ponta de cima é arredondada; a base encosta no zero. */
 .coluna > i:first-of-type { border-radius: 4px 4px 0 0; }
+.coluna > .coluna-vazia {
+  height: 3px;
+  background: var(--color-border-emphasized);
+}
 .coluna > b {
   position: absolute;
-  width: 84%;
-  max-width: 34px;
+  inset-inline: 0;
   height: 2px;
   background: var(--planejado);
 }
 .colunas-datas {
-  grid-column: 2;
   display: flex;
-}
-.colunas-datas > * {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-  white-space: nowrap;
+  justify-content: space-between;
+  margin-top: 6px;
 }
 
 /* Barras por matéria */
 .barra {
   display: flex;
-  gap: 2px;
-  height: 12px;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-border-emphasized);
 }
-.barra > i:last-child { border-radius: 0 4px 4px 0; }
 
-/* Constância: um quadrado por dia, uma coluna por semana. Quanto mais estudo, mais forte. */
+/* Constância: um retângulo por dia, uma coluna por semana. Quanto mais estudo, mais forte. */
 .constancia {
   --nivel-0: var(--color-background-muted);
   --nivel-1: light-dark(#b5d0ec, #29486b);
@@ -116,54 +84,15 @@
   --nivel-3: light-dark(#4a80b8, #6ea3d8);
   --nivel-4: light-dark(#28527f, #b0d1f2);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-}
-.constancia-nomes,
-.constancia-dias {
-  display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  gap: 3px;
-}
-.constancia-nomes > * {
-  display: flex;
-  align-items: center;
-  line-height: 1;
-}
-.constancia-dias {
+  grid-template-rows: repeat(7, 12px);
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 30px);
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
 }
-.constancia-dias > i {
-  aspect-ratio: 1;
-  border-radius: 25%;
-}
-.constancia-dias > i[data-futuro='true'] { visibility: hidden; }
+.constancia > i { border-radius: 3px; }
+.constancia > i[data-futuro='true'] { visibility: hidden; }
 [data-nivel='0'] { background: var(--nivel-0); }
 [data-nivel='1'] { background: var(--nivel-1); }
 [data-nivel='2'] { background: var(--nivel-2); }
 [data-nivel='3'] { background: var(--nivel-3); }
 [data-nivel='4'] { background: var(--nivel-4); }
-.constancia-legenda {
-  grid-column: 2;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-}
-.constancia-legenda > i {
-  width: 12px;
-  height: 12px;
-  border-radius: 25%;
-}
-
-/* Os números do topo do dashboard. */
-.numero-icone {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}

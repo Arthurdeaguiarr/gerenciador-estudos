@@ -22,6 +22,8 @@ organizador-estudos/
 │       ├── componentes/
 │       ├── api/               # chamadas ao servidor
 │       ├── estilos/           # CSS do menu, dos gráficos e dos destaques
+│       ├── sugestao.ts        # escolhe a atividade do "Estudar agora"
+│       ├── useConversas.ts    # conversas com o agente, salvas no navegador
 │       ├── tema.ts            # cores do app sobre o tema do Astryx
 │       └── main.tsx
 └── server/
@@ -63,11 +65,13 @@ O `dominio/` é o primeiro lugar a testar: não precisa de banco.
 4. **Primeiro acesso interrompido:** o painel só é liberado com `configurado_em` preenchido. Se as respostas existem e o plano não foi confirmado, o app volta para a proposta.
 5. **Imprevisto:** o usuário informa o horário perdido em um formulário, o código grava a indisponibilidade e só então o agente replaneja. Funciona também sem IA.
 6. **Uma proposta pendente por usuário.** Uma nova marca a anterior como recusada. Para ajustar, o usuário responde na conversa.
-7. **Conversa sem tabela nova:** o navegador envia as últimas 10 mensagens. O servidor aceita só texto de usuário e de assistente.
-8. **IA: API da Anthropic, modelo `claude-opus-5-6`.** Só `modulos/agente/ia.ts` conhece o fornecedor. O modelo pode ser trocado por `IA_MODELO` no `.env`. Sem chave, o agente responde 503 e o resto do app funciona.
+7. **Conversa sem tabela nova:** o navegador envia as últimas 10 mensagens. O servidor aceita só texto de usuário e de assistente. As 10 conversas mais recentes ficam no `localStorage`, separadas por usuário, e aparecem no menu lateral. Sair ou excluir a conta apaga as conversas daquele navegador.
+8. **IA: API do Google Gemini, modelo `gemini-3.5-flash-lite`.** Só `modulos/agente/ia.ts` conhece o fornecedor. O modelo pode ser trocado por `IA_MODELO` no `.env`. Sem chave, o agente responde 503 e o resto do app funciona.
 9. **Horário perdido:** um bloco futuro que ficou fora dos horários livres continua no plano, marcado na tela, até o usuário ou o agente remarcar.
-10. **Interface com o design system Astryx** (`@astryxdesign/core`, tema neutro, ícones `lucide-react`). As telas usam os componentes e tokens dele, com CSS próprio só no menu flutuante, nos gráficos e nos destaques (`web/src/estilos/`). As cores são azul e branco e ficam em `web/src/tema.ts`, com valores para o modo claro e o escuro, que segue o sistema. As páginas são baixadas sob demanda.
-11. **Organização das telas:** cada tela tem um destaque. O início mostra os dias da semana (escolher um mostra o que foi estudado e planejado nele), um arco com o progresso e as atividades recentes, que iniciam o cronômetro em um toque. Com o cronômetro rodando, a tela de sessões entra em modo foco. O dashboard vai do resumo ao detalhe: números, tempo por semana, constância por dia e matérias. A referência foi a organização do app Ziggur, sem usar a marca dele.
+10. **Interface com o design system Astryx** (`@astryxdesign/core`, tema neutro, ícones `lucide-react`). As telas usam os componentes e tokens dele, com CSS próprio só na navegação, nos gráficos e nos destaques (`web/src/estilos/`). As cores são azul e branco e ficam em `web/src/tema.ts`, com valores para o modo claro e o escuro, que segue o sistema. As páginas são baixadas sob demanda.
+11. **Organização das telas:** quatro destinos: Início, Agente, Plano (abas Metas e Matérias) e Progresso (abas Visão geral e Sessões). Cada aba tem o seu endereço: `/metas`, `/materias`, `/dashboard` e `/sessoes`. No celular, os destinos ficam em uma barra embaixo, e o menu lateral guarda as conversas recentes, as respostas e a conta. No computador, tudo fica em uma barra lateral fixa. As janelas abrem presas embaixo no celular e no centro no computador. Com o cronômetro rodando, a tela de sessões mostra só ele.
+12. **Início:** sugere uma atividade para começar (da meta em que falta mais tempo), mostra a semana e tem o campo para escrever ao agente. O planejado e o realizado por matéria e por tipo, e a meta alcançada, ficam no cartão de cada meta, em Plano.
+13. **Ditado:** o microfone usa o reconhecimento de voz do navegador, que pode enviar o áudio ao fabricante dele. O texto entra no campo para revisão, e o botão só aparece onde há suporte.
 
 ## Rotas da API
 
@@ -119,6 +123,8 @@ O agente **não tem ferramenta que grave metas**. O máximo que ele faz é criar
 | propor_plano | `tipo`, `semanaInicio`, `metas`, `blocos`, `resumo` | Proposta criada ou lista de erros para corrigir |
 | pedir_prioridade | `minutosFaltando`, `materiaIds`, `pergunta` | Pergunta mostrada ao usuário (RF23) |
 
+Além das ferramentas, toda mensagem leva um contexto montado pelo código: data e hora, semana atual, objetivo, proporção de prática, prazo, a grade completa de horários e a proposta pendente.
+
 ### Formato de `propor_plano`
 
 ```json
@@ -148,7 +154,7 @@ Em uma transação: revalida a proposta, grava as metas listadas, troca só os b
 
 ### Privacidade (RNF05)
 
-A IA recebe matérias, horários, metas e o objetivo de estudo. Não recebe nome, e-mail nem senha.
+A IA recebe matérias, horários, metas, o objetivo de estudo e as mensagens da conversa. O código não envia nome, e-mail nem senha. Os pedidos vão com `store: false`, para a conversa não ficar no histórico do Google. No plano gratuito do Gemini, o Google pode usar o conteúdo para melhorar os produtos; no pago, não.
 
 ## Ordem de construção (etapa 4)
 

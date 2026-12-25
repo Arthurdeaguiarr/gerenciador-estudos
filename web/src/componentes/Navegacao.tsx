@@ -1,87 +1,77 @@
-import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { BookOpen, CalendarDays, ChartColumn, CircleUser, Ellipsis, LogOut, MessageSquareText, SlidersHorizontal, Target, Timer } from 'lucide-react'
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu'
-import { useMediaQuery } from '@astryxdesign/core/hooks'
-import { sair } from '../api/auth'
-import { ErroApi } from '../api/cliente'
+import { Link, useLocation } from 'react-router'
+import { AudioLines, ChartColumn, CircleUser, House, MessageSquare, Plus, SlidersHorizontal, Target } from 'lucide-react'
+import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
+import type { Conversas } from '../useConversas'
 import '../estilos/menu.css'
-import { useEnvio } from '../useEnvio'
-import { Aviso } from './Aviso'
-import { Marca } from './Marca'
+import { NOME_DO_APP } from './Marca'
 
-const PRINCIPAIS = [
-  { rotulo: 'Início', rota: '/', icone: CalendarDays },
-  { rotulo: 'Dashboard', rota: '/dashboard', icone: ChartColumn },
-  { rotulo: 'Sessões', rota: '/sessoes', icone: Timer },
-  { rotulo: 'Metas', rota: '/metas', icone: Target },
-  { rotulo: 'Agente', rota: '/agente', icone: MessageSquareText },
-]
-const MATERIAS = { rotulo: 'Matérias', rota: '/materias', icone: BookOpen }
-const AJUSTES = [
-  { rotulo: 'Respostas', rota: '/configuracao', icone: SlidersHorizontal },
-  { rotulo: 'Conta', rota: '/conta', icone: CircleUser },
+// "Plano" e "Progresso" têm duas abas cada, e cada aba tem o seu endereço.
+const DESTINOS = [
+  { rotulo: 'Início', rotas: ['/'], icone: House },
+  { rotulo: 'Agente', rotas: ['/agente'], icone: MessageSquare },
+  { rotulo: 'Plano', rotas: ['/metas', '/materias'], icone: Target },
+  { rotulo: 'Progresso', rotas: ['/dashboard', '/sessoes'], icone: ChartColumn },
 ]
 
-// Uma barra flutuante: no topo no computador, embaixo no celular.
-export function Navegacao({ aoSair }: { aoSair: () => void }) {
+export function BarraDeBaixo() {
   const { pathname } = useLocation()
-  const navegar = useNavigate()
-  const { erro, enviando, enviar } = useEnvio()
-  const temEspaco = useMediaQuery('(min-width: 900px)') // o mesmo limite do menu.css
-
-  // No celular não cabem seis itens com nome, então "Matérias" vai para o "Mais".
-  const visiveis = temEspaco ? [...PRINCIPAIS, MATERIAS] : PRINCIPAIS
-  const noMais = temEspaco ? AJUSTES : [MATERIAS, ...AJUSTES]
-
-  async function encerrar() {
-    try {
-      await sair()
-    } catch (e) {
-      // 401 quer dizer que o login já tinha vencido: para o usuário, dá no mesmo.
-      if (!(e instanceof ErroApi && e.status === 401)) {
-        throw new Error('Não foi possível sair. Tente de novo.')
-      }
-    }
-    aoSair()
-  }
-
   return (
-    <>
-      <nav className="menu" aria-label="Principal">
-        <Link to="/" className="menu-marca"><Marca /></Link>
-        {visiveis.map(({ rotulo, rota, icone: Icone }) => (
-          <NavLink key={rota} to={rota} end className="menu-item">
-            <Icone size={18} aria-hidden />
-            {rotulo}
-          </NavLink>
+    <nav className="menu-baixo some-no-foco" aria-label="Principal">
+      {DESTINOS.map(({ rotulo, rotas, icone: Icone }) => (
+        <Link key={rotulo} to={rotas[0]!} aria-current={rotas.includes(pathname) ? 'page' : undefined}>
+          <Icone size={20} aria-hidden />
+          {rotulo}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+type Props = {
+  nome: string
+  conversas: Conversas
+  comDestinos: boolean // no celular eles já estão na barra de baixo
+  aoAbrirConversa: (id?: string) => void // sem id = uma conversa nova
+}
+
+// Fica fixo no computador e abre pelo botão do topo no celular.
+export function MenuLateral({ nome, conversas, comDestinos, aoAbrirConversa }: Props) {
+  const { pathname } = useLocation()
+  return (
+    <SideNav
+      className="menu-lateral some-no-foco"
+      header={<SideNavHeading icon={<AudioLines size={20} aria-hidden />} heading={NOME_DO_APP} headingHref="/" />}
+      footer={
+        <SideNavSection title="Perfil" isHeaderHidden>
+          <SideNavItem label="Respostas" icon={SlidersHorizontal} href="/configuracao" isSelected={pathname === '/configuracao'} />
+          <SideNavItem label={nome} icon={CircleUser} href="/conta" isSelected={pathname === '/conta'} />
+        </SideNavSection>
+      }
+    >
+      {comDestinos && (
+        <SideNavSection title="Principal" isHeaderHidden>
+          {DESTINOS.map(({ rotulo, rotas, icone }) => (
+            <SideNavItem key={rotulo} label={rotulo} icon={icone} href={rotas[0]} isSelected={rotas.includes(pathname)} />
+          ))}
+        </SideNavSection>
+      )}
+      <SideNavSection
+        title="Conversas recentes"
+        endContent={
+          <IconButton size="sm" variant="ghost" icon={<Icon icon={Plus} />} label="Nova conversa" onClick={() => aoAbrirConversa()} />
+        }
+      >
+        {conversas.lista.map((conversa) => (
+          <SideNavItem
+            key={conversa.id}
+            label={conversa.mensagens[0]!.texto}
+            isSelected={pathname === '/agente' && conversa.id === conversas.atualId}
+            onClick={() => aoAbrirConversa(conversa.id)}
+          />
         ))}
-        <DropdownMenu
-          placement={temEspaco ? 'below' : 'above'}
-          alignment="end"
-          renderTrigger={(props) => (
-            <button
-              {...props}
-              type="button"
-              className="menu-item"
-              disabled={enviando}
-              data-atual={noMais.some((item) => item.rota === pathname)}
-            >
-              <Ellipsis size={18} aria-hidden />
-              Mais
-            </button>
-          )}
-          items={[
-            ...noMais.map((item) => ({
-              label: item.rotulo,
-              icon: item.icone,
-              onClick: () => void navegar(item.rota),
-            })),
-            { type: 'divider' as const },
-            { label: 'Sair', icon: LogOut, onClick: () => void enviar(encerrar) },
-          ]}
-        />
-      </nav>
-      {erro && <div className="menu-erro"><Aviso tipo="error" texto={erro} /></div>}
-    </>
+      </SideNavSection>
+    </SideNav>
   )
 }

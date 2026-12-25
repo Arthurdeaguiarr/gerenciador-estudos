@@ -33,7 +33,7 @@ export function App() {
 
   if (usuario === null) {
     return (
-      <AppShell contentPadding={4} variant="wash">
+      <AppShell contentPadding={0} variant="wash">
         <Routes>
           <Route path="/login" element={<Login aoEntrar={setUsuario} />} />
           <Route path="/cadastro" element={<Cadastro aoEntrar={setUsuario} />} />

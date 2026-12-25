@@ -62,8 +62,8 @@ export function FormularioImprevisto({ aoRegistrar, aoCancelar }: Props) {
       <Aviso tipo="error" texto={erro} />
       {imprevistos.length > 0 && (
         <VStack gap={1}>
-          <Heading level={3}>Horários já perdidos</Heading>
-          <List hasDividers edge="flush" density="compact">
+          <Heading level={4} accessibilityLevel={3}>Horários já perdidos</Heading>
+          <List hasDividers density="compact">
             {imprevistos.map((imprevisto) => {
               const texto = `${nomeDoDia(imprevisto.data)}, ${paraTexto(imprevisto.inicioMinuto)} às ${paraTexto(imprevisto.fimMinuto)}`
               return (

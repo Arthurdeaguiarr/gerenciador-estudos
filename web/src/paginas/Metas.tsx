@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { buscarDisponibilidade, type Horario } from '../api/disponibilidade'
@@ -13,7 +14,7 @@ import { CartaoMeta } from '../componentes/CartaoMeta'
 import { FormularioMeta } from '../componentes/FormularioMeta'
 import { ResumoDoPlano } from '../componentes/ResumoDoPlano'
 import { Janela } from '../componentes/Janela'
-import { Carregando, Pagina } from '../componentes/Pagina'
+import { ABAS_DO_PLANO, Carregando, Pagina } from '../componentes/Pagina'
 import { diaEMes, hojeEmBrasilia, inicioDaSemana, somarDias } from '../datas'
 
 export function Metas({ perfil }: { perfil: Perfil | null }) {
@@ -62,30 +63,29 @@ export function Metas({ perfil }: { perfil: Perfil | null }) {
   const semMeta =
     materias?.filter((materia) => !semana?.metas.some((meta) => meta.materiaId === materia.id)) ?? []
   const botaoNova = (
-    <Button variant="primary" label="Nova meta" icon={<Icon icon={Plus} />} onClick={() => setCriando(true)} />
+    <Button size="lg" variant="primary" label="Nova meta" icon={<Icon icon={Plus} />} onClick={() => setCriando(true)} />
   )
 
   return (
     <Pagina
-      titulo="Metas"
+      titulo="Plano"
+      abas={ABAS_DO_PLANO}
       descricao={`Semana de ${diaEMes(inicio)} a ${diaEMes(somarDias(inicio, 6))}`}
-      acoes={
-        <>
-          <SegmentedControl label="Semana" value={inicio} onChange={trocarSemana}>
-            <SegmentedControlItem value={semanaAtual} label="Esta semana" />
-            <SegmentedControlItem value={somarDias(semanaAtual, 7)} label="Próxima" />
-          </SegmentedControl>
-          {semana && semana.metas.length > 0 && semMeta.length > 0 && botaoNova}
-        </>
-      }
+      acoes={semana && semana.metas.length > 0 && semMeta.length > 0 && botaoNova}
     >
+      <HStack>
+        <SegmentedControl label="Semana" value={inicio} onChange={trocarSemana}>
+          <SegmentedControlItem value={semanaAtual} label="Esta semana" />
+          <SegmentedControlItem value={somarDias(semanaAtual, 7)} label="Próxima" />
+        </SegmentedControl>
+      </HStack>
       {semana && materias ? (
         <PlanoDaSemana {...{ semana, materias, horarios, perfil, executar, botaoNova }} />
       ) : (
         <Carregando erro={erro} />
       )}
       {semana && criando && (
-        <Janela titulo="Nova meta" descricao="Quantas horas você quer estudar nesta semana?" aoFechar={() => setCriando(false)}>
+        <Janela titulo="Nova meta" aoFechar={() => setCriando(false)}>
           <FormularioMeta
             materias={semMeta}
             aoCancelar={() => setCriando(false)}
@@ -132,7 +132,7 @@ function PlanoDaSemana({ semana, materias, horarios, perfil, executar, botaoNova
       <ResumoDoPlano metas={semana.metas} horarios={horarios} perfil={perfil} />
       <Grid columns={{ minWidth: 300, max: 2 }} gap={4}>
         {semana.metas.map((meta) => (
-          <CartaoMeta key={meta.id} meta={meta} semanaInicio={semana.inicio} executar={executar} />
+          <CartaoMeta key={meta.id} meta={meta} semanaInicio={semana.inicio} horarios={horarios} executar={executar} />
         ))}
       </Grid>
     </>

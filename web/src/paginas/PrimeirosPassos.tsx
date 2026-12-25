@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Circle, CircleCheck } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { List, ListItem } from '@astryxdesign/core/List'
+import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { buscarProposta } from '../api/agente'
@@ -55,6 +57,7 @@ export function PrimeirosPassos({ usuario, perfil, aoConcluir }: Props) {
     { texto: 'Adicione suas matérias', rota: '/materias', pronto: feito.materias },
     { texto: 'Crie as metas da semana', rota: '/metas', pronto: feito.metas },
   ]
+  const prontos = passos.filter((passo) => passo.pronto).length
   const proximo = passos.find((passo) => !passo.pronto)
   // Com objetivo, horários e matérias, o agente já consegue montar as metas.
   const podePedirPlano = proximo?.rota === '/metas'
@@ -62,23 +65,23 @@ export function PrimeirosPassos({ usuario, perfil, aoConcluir }: Props) {
   // Um botão principal por vez: o que fazer agora.
   let acao
   if (feito.proposta) {
-    acao = <Button variant="primary" label="Ver a proposta do agente" href="/agente" />
+    acao = <Button size="lg" variant="primary" label="Ver a proposta do agente" href="/agente" />
   } else if (podePedirPlano) {
     acao = (
       <>
         <Button
-          variant="primary" label="Pedir um plano ao agente"
+          size="lg" variant="primary" label="Pedir um plano ao agente"
           onClick={() => navegar('/agente', { state: { texto: 'Monte meu primeiro plano de estudos.' } })}
         />
-        <Button label="Criar as metas eu mesmo" href="/metas" />
+        <Button size="lg" label="Criar as metas eu mesmo" href="/metas" />
       </>
     )
   } else if (proximo) {
-    acao = <Button variant="primary" label={proximo.texto} href={proximo.rota} />
+    acao = <Button size="lg" variant="primary" label={proximo.texto} href={proximo.rota} />
   } else {
     acao = (
       <Button
-        variant="primary" label="Concluir e abrir o painel" isLoading={enviando}
+        size="lg" variant="primary" label="Concluir e abrir o painel" isLoading={enviando}
         onClick={() => enviar(async () => aoConcluir(await concluirConfiguracao()))}
       />
     )
@@ -86,22 +89,25 @@ export function PrimeirosPassos({ usuario, perfil, aoConcluir }: Props) {
 
   return (
     <Pagina titulo={`Olá, ${usuario.nome}`} descricao="Quatro passos para montar seu plano de estudos." largura={640}>
-      <VStack gap={5}>
-        <List hasDividers edge="flush">
-          {passos.map((passo) => (
-            <ListItem
-              key={passo.texto}
-              label={passo.texto}
-              href={passo.rota}
-              startContent={<Icon icon={passo.pronto ? CircleCheck : Circle} color={passo.pronto ? 'accent' : 'secondary'} />}
-              endContent={<Text type="supporting">{passo.pronto ? 'Pronto' : 'Falta fazer'}</Text>}
-            />
-          ))}
-        </List>
-        {feito.proposta && <Text as="p">O agente já fez uma proposta. Confirme para liberar o painel.</Text>}
-        <Aviso tipo="error" texto={erro} />
-        <HStack gap={2} wrap="wrap">{acao}</HStack>
-      </VStack>
+      <Card padding={4}>
+        <VStack gap={3}>
+          <List hasDividers>
+            {passos.map((passo) => (
+              <ListItem
+                key={passo.texto}
+                label={passo.texto}
+                href={passo.rota}
+                startContent={<Icon icon={passo.pronto ? CircleCheck : Circle} color={passo.pronto ? 'accent' : 'secondary'} />}
+                endContent={<Text type="supporting">{passo.pronto ? 'Pronto' : 'Falta fazer'}</Text>}
+              />
+            ))}
+          </List>
+          <ProgressBar label={`${prontos} de ${passos.length} passos`} value={prontos} max={passos.length} />
+          {feito.proposta && <Text as="p">O agente já fez uma proposta. Confirme para liberar o painel.</Text>}
+          <Aviso tipo="error" texto={erro} />
+          <HStack gap={2} wrap="wrap">{acao}</HStack>
+        </VStack>
+      </Card>
     </Pagina>
   )
 }

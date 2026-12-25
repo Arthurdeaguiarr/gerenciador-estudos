@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { diaDaSemana, somarDias } from '../../dominio/datas.js'
 import { livresNoDia } from '../../dominio/plano.js'
@@ -8,12 +7,17 @@ import * as materias from '../materias/materias.repositorio.js'
 import { carregarSemana } from '../metas/metas.servico.js'
 import { buscarSemana } from '../metas/semanas.servico.js'
 import * as perfil from '../perfil/perfil.servico.js'
+import type { Ferramenta } from './ia.js'
 import * as propostas from './propostas.servico.js'
 
 // Nenhuma ferramenta grava metas: o máximo é criar uma proposta.
 // O usuarioId vem do login e nunca é um parâmetro que a IA possa escolher.
 
-const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+// Não vão na descrição das ferramentas, porque o Gemini pode recusar esquemas complexos.
+// Nada se perde: o Zod confere todos eles quando a resposta chega.
+const LIMITES = ['pattern', 'minimum', 'maximum', 'minItems', 'maxItems', 'minLength', 'maxLength'] as const
 
 const esquemaConsulta = z.object({
   semanaInicio: esquemaSemana.describe('Domingo em que a semana começa, AAAA-MM-DD'),
@@ -25,7 +29,7 @@ const esquemaPrioridade = z.object({
   pergunta: z.string().trim().min(1).max(500).describe('A pergunta ao usuário, em português'),
 })
 
-export const ferramentas: Anthropic.Beta.BetaTool[] = [
+export const ferramentas: Ferramenta[] = [
   definir(
     'consultar_semana',
     'Mostra matérias ativas, metas, minutos já realizados e que faltam, blocos futuros, proporção de prática desejada e prazo. Use antes de propor um plano. Aceita semanas passadas.',
@@ -142,7 +146,11 @@ async function consultarLivres(usuarioId: number, { semanaInicio }: { semanaInic
 }
 
 // A descrição que a IA lê sai do mesmo esquema Zod que valida o que ela envia.
-function definir(name: string, description: string, esquema: z.ZodType): Anthropic.Beta.BetaTool {
-  const input_schema = z.toJSONSchema(esquema) as Anthropic.Beta.BetaTool.InputSchema
-  return { name, description, input_schema }
+function definir(name: string, description: string, esquema: z.ZodType): Ferramenta {
+  const { $schema: _versao, ...parameters } = z.toJSONSchema(esquema, {
+    override: ({ jsonSchema }) => {
+      for (const limite of LIMITES) delete jsonSchema[limite]
+    },
+  })
+  return { type: 'function', name, description, parameters }
 }

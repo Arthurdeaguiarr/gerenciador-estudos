@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Plus, X } from 'lucide-react'
-import { Button } from '@astryxdesign/core/Button'
-import { Divider } from '@astryxdesign/core/Divider'
+import { Pencil, Plus, X } from 'lucide-react'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
-import { Text } from '@astryxdesign/core/Text'
+import { List, ListItem } from '@astryxdesign/core/List'
 import { VStack } from '@astryxdesign/core/VStack'
 import { buscarDisponibilidade, salvarDisponibilidade, type Horario } from '../api/disponibilidade'
 import { DIAS } from '../datas'
+import '../estilos/destaques.css'
 import { fimParaMinutos, paraMinutos, paraTexto } from '../horas'
 import { Aviso } from './Aviso'
 import { CampoHora } from './CamposDeTempo'
@@ -38,6 +37,7 @@ function paraHorario(linha: Linha): Horario {
 
 export function FormularioHorarios() {
   const [linhas, setLinhas] = useState<Linha[]>()
+  const [abertos, setAbertos] = useState<number[]>([]) // os dias com os campos à mostra
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
 
@@ -63,58 +63,79 @@ export function FormularioHorarios() {
     setAviso('')
     const salvos = await salvarDisponibilidade(linhas!.map(paraHorario))
     setLinhas(salvos.map(paraLinha))
+    setAbertos([])
     setAviso('Horários salvos.')
+  }
+
+  function adicionar(diaSemana: number) {
+    setAbertos([...abertos, diaSemana])
+    mudar([...linhas!, { chave: crypto.randomUUID(), diaSemana, inicio: '', fim: '' }])
   }
 
   return (
     <Secao titulo="Horários de estudo">
-      <Text as="p" color="secondary">Quando você pode estudar. Estes horários se repetem toda semana.</Text>
-
       <Formulario
         textoBotao="Salvar horários"
         valido={linhas.every((linha) => linha.inicio && linha.fim)}
         aoEnviar={salvar}
       >
-        {(tentou) =>
-          DIAS.map((nome, i) => {
-            const diaSemana = i + 1
-            return (
-              <VStack key={nome} gap={2} role="group" aria-label={nome}>
-                {i > 0 && <Divider />}
-                <HStack justify="between" align="center">
-                  <Text weight="semibold">{nome}</Text>
-                  <Button
-                    variant="ghost" size="sm" label={`Adicionar horário: ${nome}`} icon={<Icon icon={Plus} />}
-                    onClick={() => mudar([...linhas, { chave: crypto.randomUUID(), diaSemana, inicio: '', fim: '' }])}
-                  >
-                    Adicionar
-                  </Button>
-                </HStack>
-                {linhas
-                  .filter((linha) => linha.diaSemana === diaSemana)
-                  .map((linha) => (
-                    <HStack key={linha.chave} gap={2} align="end">
-                      <CampoHora
-                        rotulo="Início" valor={linha.inicio}
-                        aoMudar={(inicio) => alterar(linha.chave, { inicio })}
-                        erro={erroSe(tentou && !linha.inicio, 'Informe a hora.')}
-                      />
-                      <CampoHora
-                        rotulo="Fim" valor={linha.fim}
-                        aoMudar={(fim) => alterar(linha.chave, { fim })}
-                        erro={erroSe(tentou && !linha.fim, 'Informe a hora.')}
-                      />
+        {(tentou) => (
+          <List hasDividers>
+            {DIAS.map((nome, i) => {
+              const diaSemana = i + 1
+              const doDia = linhas.filter((linha) => linha.diaSemana === diaSemana)
+              const aberto = abertos.includes(diaSemana)
+              return (
+                <ListItem
+                  key={nome}
+                  label={nome}
+                  description={
+                    doDia.length === 0 ? undefined : aberto ? (
+                      <VStack gap={2} role="group" aria-label={nome}>
+                        {doDia.map((linha) => (
+                          <div key={linha.chave} className="horario">
+                            <CampoHora
+                              rotulo="Das" valor={linha.inicio}
+                              aoMudar={(inicio) => alterar(linha.chave, { inicio })}
+                              erro={erroSe(tentou && !linha.inicio, 'Informe a hora.')}
+                            />
+                            <CampoHora
+                              rotulo="Até" valor={linha.fim}
+                              aoMudar={(fim) => alterar(linha.chave, { fim })}
+                              erro={erroSe(tentou && !linha.fim, 'Informe a hora.')}
+                            />
+                            <IconButton
+                              size="lg" variant="ghost" icon={<Icon icon={X} />}
+                              label={`Remover ${nome}, ${linha.inicio} às ${linha.fim}`}
+                              onClick={() => mudar(linhas.filter((outra) => outra !== linha))}
+                            />
+                          </div>
+                        ))}
+                      </VStack>
+                    ) : (
+                      doDia.map((linha) => `${linha.inicio} às ${linha.fim}`).join(', ')
+                    )
+                  }
+                  align={aberto && doDia.length > 0 ? 'start' : 'center'}
+                  endContent={
+                    <HStack gap={1}>
+                      {doDia.length > 0 && !aberto && (
+                        <IconButton
+                          size="lg" variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar horários: ${nome}`}
+                          onClick={() => setAbertos([...abertos, diaSemana])}
+                        />
+                      )}
                       <IconButton
-                        variant="ghost" icon={<Icon icon={X} />}
-                        label={`Remover ${nome}, ${linha.inicio} às ${linha.fim}`}
-                        onClick={() => mudar(linhas.filter((outra) => outra !== linha))}
+                        size="lg" variant="ghost" icon={<Icon icon={Plus} />} label={`Adicionar horário: ${nome}`}
+                        onClick={() => adicionar(diaSemana)}
                       />
                     </HStack>
-                  ))}
-              </VStack>
-            )
-          })
-        }
+                  }
+                />
+              )
+            })}
+          </List>
+        )}
       </Formulario>
       <Aviso tipo="success" texto={aviso} />
     </Secao>

@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { FormLayout } from '@astryxdesign/core/FormLayout'
-import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useEnvio } from '../useEnvio'
 import { Aviso } from './Aviso'
@@ -11,13 +10,14 @@ type Props = {
   textoBotao: string
   variante?: 'primary' | 'destructive'
   aoEnviar: () => Promise<unknown> // se falhar, a mensagem aparece aqui mesmo
-  aoCancelar?: () => void
+  aoCancelar?: () => void // presente nas janelas: os botões ocupam a largura toda
+  larguraTotal?: boolean
   // Recebe "tentou": os erros só aparecem depois da primeira tentativa de envio.
   children: (tentou: boolean) => ReactNode
 }
 
 // O que todo formulário tem em comum: envio, carregamento e mensagem de erro.
-export function Formulario({ valido, textoBotao, variante = 'primary', aoEnviar, aoCancelar, children }: Props) {
+export function Formulario({ valido, textoBotao, variante = 'primary', aoEnviar, aoCancelar, larguraTotal = aoCancelar !== undefined, children }: Props) {
   const { erro, enviando, enviar } = useEnvio()
   const [tentou, setTentou] = useState(false)
 
@@ -43,10 +43,10 @@ export function Formulario({ valido, textoBotao, variante = 'primary', aoEnviar,
       <VStack gap={4}>
         <FormLayout>{children(tentou)}</FormLayout>
         <Aviso tipo="error" texto={erro} />
-        <HStack gap={2} wrap="wrap">
-          <Button type="submit" variant={variante} label={textoBotao} isLoading={enviando} />
-          {aoCancelar && <Button variant="ghost" label="Cancelar" onClick={aoCancelar} />}
-        </HStack>
+        <VStack gap={4} align={larguraTotal ? 'stretch' : 'start'}>
+          <Button type="submit" size="lg" variant={variante} label={textoBotao} isLoading={enviando} />
+          {aoCancelar && <Button size="lg" label="Cancelar" onClick={aoCancelar} />}
+        </VStack>
       </VStack>
     </form>
   )

@@ -1,52 +1,75 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenAI, type Interactions } from '@google/genai'
 import { env } from '../../env.js'
 import { ErroApp } from '../../middlewares/erros.js'
 
-// Único arquivo que fala com o fornecedor da IA. Trocar de fornecedor começa aqui.
+// Único arquivo que fala com o fornecedor da IA (Gemini). Trocar de fornecedor começa aqui.
+
+// A conversa é uma lista de passos: texto do usuário, texto da IA, pedido de
+// ferramenta, resultado da ferramenta...
+export type Passo = Interactions.Step
+export type Ferramenta = Interactions.Function
 
 type Pedido = {
   instrucoes: string
-  ferramentas: Anthropic.Beta.BetaTool[]
-  mensagens: Anthropic.Beta.BetaMessageParam[]
+  ferramentas: Ferramenta[]
+  passos: Passo[]
   podeUsarFerramentas: boolean
   prazo: AbortSignal // cancela o pedido quando o tempo acaba
 }
 
-let cliente: Anthropic | undefined
+let cliente: GoogleGenAI | undefined
 
-async function responder(pedido: Pedido) {
+async function responder(pedido: Pedido): Promise<Passo[]> {
+  // Sem chave, só o agente para, não o servidor.
+  if (!env.GEMINI_API_KEY) throw indisponivel('falta a GEMINI_API_KEY no .env')
+  cliente ??= new GoogleGenAI({ apiKey: env.GEMINI_API_KEY })
+
   try {
-    // Criado no primeiro uso: sem credencial, só o agente para, não o servidor.
-    cliente ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY || undefined, maxRetries: 1 })
-
-    return await cliente.beta.messages.create(
+    const resposta = await cliente.interactions.create(
       {
         model: env.IA_MODELO,
-        max_tokens: 16000,
-        output_config: { effort: 'low' }, // responde mais rápido, para caber no prazo
-        cache_control: { type: 'ephemeral' }, // cada volta do ciclo reaproveita a anterior
-        // Se o modelo recusar por segurança, a API tenta em outro sozinha.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        system: pedido.instrucoes,
+        store: false, // não deixa a conversa salva no histórico do Google
+        system_instruction: pedido.instrucoes,
+        input: pedido.passos,
         tools: pedido.ferramentas,
-        tool_choice: { type: pedido.podeUsarFerramentas ? 'auto' : 'none' },
-        messages: pedido.mensagens,
+        generation_config: {
+          thinking_level: 'medium', // pensa o bastante para acertar as contas e ainda cabe no prazo
+          max_output_tokens: 16000,
+          tool_choice: pedido.podeUsarFerramentas ? 'auto' : 'none',
+        },
       },
-      { signal: pedido.prazo },
+      {
+        signal: pedido.prazo,
+        // Tenta só mais uma vez, e só se a falha for do Google (5XX). No limite de uso (429),
+        // o SDK esperaria o tempo pedido pelo Google, mesmo depois do fim do nosso prazo.
+        retries: { strategy: 'attempt-count-backoff', maxRetries: 1 },
+        retry_codes: ['5XX'],
+      },
     )
+    if (resposta.status === 'failed') throw new Error('o Gemini não concluiu a resposta')
+    return resposta.steps ?? []
   } catch (erro) {
-    // Sem chave, sem crédito, fora do ar ou demorou: para o usuário, é tudo o mesmo.
-    if (erro instanceof Anthropic.AnthropicError) {
-      console.error('IA indisponível:', erro.name, erro.message)
+    if (erro instanceof Error && 'status' in erro && erro.status === 429) {
+      console.error('Limite de uso do Gemini:', erro.message)
       throw new ErroApp(
-        503,
-        'IA_INDISPONIVEL',
-        'O agente está indisponível agora. Você pode editar o plano manualmente.',
+        429,
+        'LIMITE_IA',
+        'O agente atingiu o limite de uso do Gemini. Espere um minuto e tente de novo.',
       )
     }
-    throw erro
+    // Chave inválida, fora do ar ou demorou: para o usuário, é tudo o mesmo.
+    throw indisponivel(erro instanceof Error ? `${erro.name}: ${erro.message}` : String(erro))
   }
+}
+
+// O motivo aparece só no terminal do servidor.
+function indisponivel(motivo: string) {
+  console.error('IA indisponível:', motivo)
+  return new ErroApp(
+    503,
+    'IA_INDISPONIVEL',
+    'O agente está indisponível agora. Você pode editar o plano manualmente.',
+  )
 }
 
 // Em um objeto, para os testes trocarem a função por uma falsa.

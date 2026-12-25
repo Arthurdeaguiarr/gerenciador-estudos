@@ -10,7 +10,7 @@ type Item = DadosBloco & { materia?: string; futuro?: boolean; disponivel?: bool
 
 export function ListaBlocos({ blocos }: { blocos: Item[] }) {
   return (
-    <List hasDividers edge="flush" density="compact">
+    <List hasDividers density="compact">
       {blocos.map((bloco) => (
         <ListItem
           key={`${bloco.data}-${bloco.inicioMinuto}`}

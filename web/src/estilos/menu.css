@@ -1,144 +1,117 @@
-/* O menu flutuante, inspirado no vidro da Apple. O efeito é uma aproximação: um fundo
-   meio transparente, o desfoque do que passa atrás e um brilho na borda de cima.
-   light-dark(claro, escuro) escolhe conforme o tema. */
-.menu {
-  --vidro: light-dark(rgb(255 255 255 / 0.68), rgb(28 40 53 / 0.72));
-  --vidro-borda: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.14));
-  --vidro-brilho: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16));
-  --menu-texto: light-dark(#1f3247, #eaf2fa);
+/* A navegação: barra lateral no computador; topo, menu lateral e barra de baixo no celular. */
 
+/* O topo do celular: botão do menu, nome do app e um espaço do tamanho do botão. */
+.topo {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  height: 56px;
+  padding: 0 10px;
+  text-align: center;
+}
+
+.menu-lateral {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 900px) {
+  .menu-lateral {
+    width: 240px;
+    border-right: 1px solid var(--color-border-emphasized);
+  }
+}
+
+/* Os quatro destinos, ao alcance do polegar. */
+.menu-baixo {
   position: fixed;
   z-index: 10; /* acima da página; as janelas do Astryx abrem acima de tudo */
-  left: 50%;
-  transform: translateX(-50%);
-  top: 16px;
+  inset: auto 12px calc(14px + env(safe-area-inset-bottom));
   display: flex;
-  gap: 4px;
+  justify-content: space-around;
   padding: 6px;
-  border: 1px solid var(--vidro-borda);
+  border: 1px solid var(--color-border-emphasized);
   border-radius: 999px;
-  background: var(--vidro);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
-  box-shadow:
-    inset 0 1px 0 var(--vidro-brilho),
-    0 10px 30px rgb(31 50 71 / 0.18);
+  background: var(--color-background-surface);
 }
-
-.menu-item {
+.menu-baixo a {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
+  gap: 2px;
+  min-width: 72px;
+  height: 48px;
   border-radius: 999px;
-  background: none;
-  color: var(--menu-texto);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--color-text-secondary);
+  font-size: 12px;
   text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
 }
-
-.menu-item:hover,
-.menu-item[aria-expanded='true'] {
-  background: light-dark(rgb(58 110 165 / 0.1), rgb(156 195 236 / 0.12));
-}
-
-.menu-item:focus-visible {
+.menu-baixo a:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
-
-/* A página aberta. O React Router coloca o aria-current sozinho. */
-.menu-item[aria-current='page'],
-.menu-item[data-atual='true'] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.menu-baixo a[aria-current='page'] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-weight: 600;
 }
+.menu-baixo a[aria-current='page'] svg { color: var(--color-icon-accent); }
 
-.menu-erro {
+/* O atalho para o agente, no canto das telas de plano e de progresso. */
+.atalho-agente {
   position: fixed;
-  z-index: 10;
-  inset: 84px 16px auto;
-  max-width: 480px;
-  margin-inline: auto;
+  z-index: 9;
+  right: 24px;
+  bottom: 24px;
 }
 
-/* Quem pede menos transparência no sistema recebe o menu com fundo sólido. */
-@media (prefers-reduced-transparency: reduce) {
-  .menu {
-    background: var(--color-background-card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
+/* O conteúdo da página, com espaço para não terminar atrás da barra de baixo. */
+.conteudo { padding: 40px 32px; }
+.conteudo:has(.atalho-agente) { padding-bottom: 88px; }
 
-/* Espaço para o conteúdo não começar atrás do menu. */
-.area-com-menu {
-  padding-top: 64px;
-}
-
-/* No celular o menu desce, para ficar ao alcance do polegar. */
 @media (max-width: 899px) {
-  .menu {
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    width: calc(100% - 16px);
-    max-width: 480px;
-    gap: 2px;
-    padding: 4px;
-  }
-  .menu-item {
-    flex: 1 1 auto; /* um nome maior ganha um pouco mais de espaço */
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    min-height: 54px;
-    padding: 0 5px;
-    font-size: 11px;
-  }
-  .area-com-menu {
-    padding-top: 0;
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  .conteudo { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .conteudo:has(.atalho-agente) { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
+  .atalho-agente {
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
 
-/* O nome do app: dentro do menu quando cabe; senão, no topo da página. */
+/* Título da página e botão principal: lado a lado no computador, empilhados no celular. */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+@media (max-width: 599px) {
+  .cabecalho { flex-direction: column; align-items: stretch; }
+  .cabecalho-acoes > * { width: 100%; }
+}
+
+/* Com o cronômetro rodando, só ele aparece. */
+:root:has(.foco) .some-no-foco { display: none; }
+
 .marca {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--color-text-accent);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
 }
-.menu-marca,
-.topo-marca {
-  display: flex;
-  align-items: center;
-  border-radius: 999px;
-  text-decoration: none;
-}
-.menu-marca { padding: 0 14px 0 12px; }
-.menu-marca:focus-visible,
-.topo-marca:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.topo-marca { display: none; }
+.marca svg { color: var(--color-icon-accent); }
 
-@media (max-width: 959px) {
-  .menu-marca { display: none; }
-  .topo-marca {
-    display: flex;
-    width: fit-content;
-    max-width: 960px;
-    padding-top: 12px;
-  }
+/* Entrar e criar conta ficam no meio da tela. */
+.entrada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 390px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: 20px;
 }
+.entrada > :last-child { width: 100%; }

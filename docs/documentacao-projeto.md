@@ -108,7 +108,7 @@ App nativo, notificações, importação de plano de ensino em PDF, integração
 | Banco de dados | MySQL com Prisma |
 | Validação | Zod |
 | Testes | Vitest |
-| Agente | API de um modelo de IA com chamada de ferramentas (Anthropic, `claude-opus-5-6`) |
+| Agente | API de um modelo de IA com chamada de ferramentas (Google Gemini, `gemini-3.5-flash-lite`) |
 
 ## Próximo passo
 

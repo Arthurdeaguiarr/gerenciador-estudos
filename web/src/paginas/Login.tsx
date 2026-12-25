@@ -14,6 +14,7 @@ export function Login({ aoEntrar }: { aoEntrar: (usuario: Usuario) => void }) {
     <TelaDeEntrada titulo="Entrar">
       <Formulario
         textoBotao="Entrar"
+        larguraTotal
         valido={email.includes('@') && senha !== ''}
         aoEnviar={async () => aoEntrar(await entrar({ email, senha }))}
       >
@@ -32,7 +33,7 @@ export function Login({ aoEntrar }: { aoEntrar: (usuario: Usuario) => void }) {
           </>
         )}
       </Formulario>
-      <Text>Ainda não tem conta? <Link href="/cadastro" hasUnderline>Cadastre-se</Link></Text>
+      <Text type="supporting">Não tem conta? <Link type="supporting" href="/cadastro">Cadastre-se</Link></Text>
     </TelaDeEntrada>
   )
 }

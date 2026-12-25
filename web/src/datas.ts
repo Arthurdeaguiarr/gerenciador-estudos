@@ -28,6 +28,13 @@ export function nomeDoDia(texto: string) {
   return `${DIAS[new Date(`${texto}T00:00:00Z`).getUTCDay()]}, ${diaEMes(texto)}`
 }
 
+// "Sexta, 25 de dezembro"
+export function dataPorExtenso(texto: string) {
+  const data = new Date(`${texto}T00:00:00Z`)
+  const mes = data.toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' })
+  return `${DIAS[data.getUTCDay()]}, ${data.getUTCDate()} de ${mes}`
+}
+
 // O <input type="datetime-local"> usa "2026-12-23T19:30", sem fuso. Aqui ele é sempre
 // o horário de Brasília (-03:00 fixo: não há horário de verão desde 2019).
 export function paraInstante(local: string) {

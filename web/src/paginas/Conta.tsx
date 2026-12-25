@@ -1,19 +1,28 @@
 import { useState } from 'react'
 import { useImperativeAlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
+import { Collapsible } from '@astryxdesign/core/Collapsible'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
 import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
-import { atualizarConta, excluirConta, type Usuario } from '../api/auth'
+import { VStack } from '@astryxdesign/core/VStack'
+import { atualizarConta, excluirConta, sair, type Usuario } from '../api/auth'
+import { ErroApi } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { erroSe, Formulario } from '../componentes/Formulario'
 import { Pagina, Secao } from '../componentes/Pagina'
+import { useEnvio } from '../useEnvio'
 
-type Props = { usuario: Usuario; aoAtualizar: (usuario: Usuario) => void; aoExcluir: () => void }
+type Props = { usuario: Usuario; aoAtualizar: (usuario: Usuario) => void; aoSair: () => void }
 
-export function Conta({ usuario, aoAtualizar, aoExcluir }: Props) {
+export function Conta({ usuario, aoAtualizar, aoSair }: Props) {
   return (
     <Pagina titulo="Sua conta" largura={640}>
       <DadosDaConta usuario={usuario} aoAtualizar={aoAtualizar} />
-      <ExcluirConta aoExcluir={aoExcluir} />
+      <ExcluirConta aoExcluir={aoSair} />
+      <Sair aoSair={aoSair} />
     </Pagina>
   )
 }
@@ -61,7 +70,7 @@ function DadosDaConta({ usuario, aoAtualizar }: Pick<Props, 'usuario' | 'aoAtual
             />
             <TextInput
               label="Senha atual" type="password" htmlName="senhaAtual" autoComplete="current-password"
-              description="Necessária para salvar qualquer mudança." value={senhaAtual} onChange={setSenhaAtual}
+              value={senhaAtual} onChange={setSenhaAtual}
               status={erroSe(tentou && !senhaAtual)}
             />
           </>
@@ -71,7 +80,7 @@ function DadosDaConta({ usuario, aoAtualizar }: Pick<Props, 'usuario' | 'aoAtual
   )
 }
 
-function ExcluirConta({ aoExcluir }: Pick<Props, 'aoExcluir'>) {
+function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const confirmacao = useImperativeAlertDialog()
@@ -87,32 +96,59 @@ function ExcluirConta({ aoExcluir }: Pick<Props, 'aoExcluir'>) {
   }
 
   return (
-    <Secao titulo="Excluir a conta">
-      <Text as="p">Apaga suas matérias, metas, sessões e respostas.</Text>
-      <Aviso tipo="error" texto={erro} />
-      <Formulario
-        textoBotao="Excluir minha conta"
-        variante="destructive"
-        valido={senha !== ''}
-        aoEnviar={async () => {
-          setErro('')
-          confirmacao.show({
-            title: 'Excluir sua conta?',
-            description: 'Todos os seus dados serão apagados. Isso não pode ser desfeito.',
-            actionLabel: 'Excluir tudo',
-            cancelLabel: 'Cancelar',
-            onAction: excluir,
-          })
-        }}
-      >
-        {(tentou) => (
-          <TextInput
-            label="Senha atual para excluir" type="password" htmlName="senhaExcluir" autoComplete="current-password"
-            value={senha} onChange={setSenha} status={erroSe(tentou && !senha)}
-          />
-        )}
-      </Formulario>
+    <Card padding={4}>
+      <Collapsible trigger={<Heading level={3} accessibilityLevel={2}>Excluir a conta</Heading>} defaultIsOpen={false}>
+        <VStack gap={3}>
+          <Text as="p">Apaga suas matérias, metas, sessões e respostas.</Text>
+          <Aviso tipo="error" texto={erro} />
+          <Formulario
+            textoBotao="Excluir minha conta"
+            variante="destructive"
+            valido={senha !== ''}
+            aoEnviar={async () => {
+              setErro('')
+              confirmacao.show({
+                title: 'Excluir sua conta?',
+                description: 'Todos os seus dados serão apagados. Isso não pode ser desfeito.',
+                actionLabel: 'Excluir tudo',
+                cancelLabel: 'Cancelar',
+                onAction: excluir,
+              })
+            }}
+          >
+            {(tentou) => (
+              <TextInput
+                label="Senha atual para excluir" type="password" htmlName="senhaExcluir" autoComplete="current-password"
+                value={senha} onChange={setSenha} status={erroSe(tentou && !senha)}
+              />
+            )}
+          </Formulario>
+        </VStack>
+      </Collapsible>
       {confirmacao.element}
-    </Secao>
+    </Card>
+  )
+}
+
+function Sair({ aoSair }: Pick<Props, 'aoSair'>) {
+  const { erro, enviando, enviar } = useEnvio()
+
+  async function encerrar() {
+    try {
+      await sair()
+    } catch (e) {
+      // 401 quer dizer que o login já tinha vencido: para o usuário, dá no mesmo.
+      if (!(e instanceof ErroApi && e.status === 401)) {
+        throw new Error('Não foi possível sair. Tente de novo.')
+      }
+    }
+    aoSair()
+  }
+
+  return (
+    <>
+      <HStack><Button size="lg" label="Sair" isLoading={enviando} onClick={() => enviar(encerrar)} /></HStack>
+      <Aviso tipo="error" texto={erro} />
+    </>
   )
 }

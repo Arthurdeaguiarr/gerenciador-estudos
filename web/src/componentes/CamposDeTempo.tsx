@@ -19,7 +19,7 @@ type Props = {
 
 export function CampoHora({ rotulo, valor, aoMudar, erro }: Props) {
   return (
-    <TimeInput label={rotulo} hourFormat="24h" value={(valor || undefined) as Hora} onChange={(v) => aoMudar(v ?? '')} status={erro} />
+    <TimeInput label={rotulo} placeholder="Horário" hourFormat="24h" value={(valor || undefined) as Hora} onChange={(v) => aoMudar(v ?? '')} status={erro} />
   )
 }
 

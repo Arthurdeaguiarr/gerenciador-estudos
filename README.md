@@ -34,13 +34,16 @@ Os testes criam e usam um banco separado, com o sufixo `_teste`.
 
 ## Agente de IA (opcional)
 
-Crie uma chave em https://platform.claude.com e coloque em `server/.env`:
+Crie uma chave em https://aistudio.google.com/apikey e coloque em `server/.env`:
 
 ```bash
-ANTHROPIC_API_KEY="sua-chave"
+GEMINI_API_KEY="sua-chave"
 ```
 
-O uso da API é pago. Sem a chave, o app funciona com edição manual.
+Reinicie o servidor depois de salvar. Sem a chave, o app funciona com edição manual.
+
+O modelo padrão (`gemini-3.5-flash-lite`) tem um plano gratuito, com limite de uso. Nele, o Google pode usar o
+conteúdo enviado para melhorar os produtos; no plano pago, não.
 
 ## Produção
 

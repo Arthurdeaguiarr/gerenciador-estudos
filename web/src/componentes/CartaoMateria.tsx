@@ -51,14 +51,14 @@ export function CartaoMateria({ materia, executar }: Props) {
 
   return (
     <>
-      <Card role="region" aria-label={materia.nome} padding={5} height="100%">
+      <Card role="region" aria-label={materia.nome} padding={4} height="100%">
         <VStack gap={3}>
           <HStack gap={2} justify="between" align="center">
-            <Heading level={2}>{materia.nome}</Heading>
+            <Heading level={3} accessibilityLevel={2}>{materia.nome}</Heading>
             <HStack gap={1}>
-              <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Renomear ${materia.nome}`} onClick={() => setAberto('nome')} />
+              <IconButton size="lg" variant="ghost" icon={<Icon icon={Pencil} />} label={`Renomear ${materia.nome}`} onClick={() => setAberto('nome')} />
               <IconButton
-                variant="ghost" icon={<Icon icon={Archive} />} label={`Arquivar ${materia.nome}`}
+                size="lg" variant="ghost" icon={<Icon icon={Archive} />} label={`Arquivar ${materia.nome}`}
                 onClick={() => enviar(() => executar(() => api.atualizarMateria(materia.id, { arquivada: true })))}
               />
             </HStack>
@@ -68,7 +68,7 @@ export function CartaoMateria({ materia, executar }: Props) {
           {materia.atividades.length === 0 ? (
             <Text as="p" color="secondary">Adicione uma atividade para poder registrar estudo.</Text>
           ) : (
-            <List hasDividers edge="flush">
+            <List hasDividers>
               {materia.atividades.map((atividade) => (
                 <ListItem
                   key={atividade.id}
@@ -76,8 +76,8 @@ export function CartaoMateria({ materia, executar }: Props) {
                   description={nomeDoTipo(atividade.tipo)}
                   endContent={
                     <HStack gap={1}>
-                      <IconButton variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar ${atividade.nome}`} onClick={() => setAberto(atividade)} />
-                      <IconButton variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir ${atividade.nome}`} onClick={() => excluir(atividade)} />
+                      <IconButton size="lg" variant="ghost" icon={<Icon icon={Pencil} />} label={`Editar ${atividade.nome}`} onClick={() => setAberto(atividade)} />
+                      <IconButton size="lg" variant="ghost" icon={<Icon icon={Trash2} />} label={`Excluir ${atividade.nome}`} onClick={() => excluir(atividade)} />
                     </HStack>
                   }
                 />
@@ -86,7 +86,7 @@ export function CartaoMateria({ materia, executar }: Props) {
           )}
           <HStack>
             <Button
-              size="sm" icon={<Icon icon={Plus} />} label={`Adicionar atividade em ${materia.nome}`}
+              size="lg" icon={<Icon icon={Plus} />} label={`Adicionar atividade em ${materia.nome}`}
               onClick={() => setAberto('nova')}
             >
               Adicionar atividade
@@ -98,7 +98,7 @@ export function CartaoMateria({ materia, executar }: Props) {
       {aberto === 'nome' && (
         <Janela titulo="Renomear matéria" aoFechar={fechar}>
           <FormularioNome
-            rotulo="Nome da matéria" textoBotao="Salvar" inicial={materia.nome} aoCancelar={fechar}
+            rotulo="Nome" textoBotao="Salvar" inicial={materia.nome} aoCancelar={fechar}
             aoSalvar={(nome) => salvar(() => api.atualizarMateria(materia.id, { nome }))}
           />
         </Janela>

@@ -37,17 +37,16 @@ export function FormularioPerfil({ perfil, aoSalvar }: Props) {
         {(tentou) => (
           <>
             <TextArea
-              label="O que você quer estudar e com qual objetivo?" htmlName="objetivo" htmlMaxLength={2000}
+              label="O que você quer estudar e com qual objetivo?" htmlName="objetivo" htmlMaxLength={2000} rows={2}
               value={objetivo} onChange={setObjetivo} status={erroSe(tentou && !objetivo.trim())}
             />
             <Slider
-              label="Quanto do tempo deve ir para prática?"
-              description={`${pratica}% prática e ${100 - pratica}% teoria`}
+              label={`Quanto do tempo vai para prática: ${pratica}%`}
               step={5} value={pratica} onChange={setPratica}
               formatValue={(valor) => `${valor}% prática`}
             />
             <TextInput
-              label="Existe algum prazo?" description="Prova, entrega ou candidatura." isOptional
+              label="Existe algum prazo?" isOptional
               htmlName="prazoDescricao" value={prazoDescricao} onChange={setPrazoDescricao}
             />
             <CampoData rotulo="Data do prazo" valor={prazoData} aoMudar={setPrazoData} opcional />

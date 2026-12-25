@@ -6,13 +6,14 @@ import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
 import { List, ListItem } from '@astryxdesign/core/List'
+import { Text } from '@astryxdesign/core/Text'
 import { ErroApi } from '../api/cliente'
 import * as api from '../api/materias'
 import { CartaoMateria } from '../componentes/CartaoMateria'
 import { FormularioNome } from '../componentes/FormularioNome'
 import { Aviso } from '../componentes/Aviso'
 import { Janela } from '../componentes/Janela'
-import { Carregando, Pagina } from '../componentes/Pagina'
+import { ABAS_DO_PLANO, Carregando, Pagina } from '../componentes/Pagina'
 import { useEnvio } from '../useEnvio'
 
 // Compara como o banco: sem diferenciar maiúsculas nem acentos.
@@ -61,12 +62,12 @@ export function Materias() {
     setCriando(true)
   }
 
-  const botaoNova = <Button variant="primary" label="Nova matéria" icon={<Icon icon={Plus} />} onClick={abrirNova} />
+  const botaoNova = <Button size="lg" variant="primary" label="Nova matéria" icon={<Icon icon={Plus} />} onClick={abrirNova} />
   const ativas = materias?.filter((materia) => !materia.arquivadaEm) ?? []
   const arquivadas = materias?.filter((materia) => materia.arquivadaEm) ?? []
 
   return (
-    <Pagina titulo="Matérias" descricao="O que você estuda e as atividades de cada matéria." acoes={ativas.length > 0 && botaoNova}>
+    <Pagina titulo="Plano" descricao="O que você estuda" abas={ABAS_DO_PLANO} acoes={ativas.length > 0 && botaoNova}>
       <Aviso tipo="error" texto={erro} />
       {!materias && <Carregando erro={erroAoCarregar} />}
       {materias && ativas.length === 0 && (
@@ -83,7 +84,7 @@ export function Materias() {
       </Grid>
 
       {arquivadas.length > 0 && (
-        <Collapsible trigger={`Arquivadas (${arquivadas.length})`} defaultIsOpen={false}>
+        <Collapsible trigger={<Text>Arquivadas ({arquivadas.length})</Text>} defaultIsOpen={false}>
           <List hasDividers>
             {arquivadas.map((materia) => (
               <ListItem
@@ -102,7 +103,7 @@ export function Materias() {
 
       {criando && (
         <Janela titulo="Nova matéria" aoFechar={() => setCriando(false)}>
-          <FormularioNome rotulo="Nome da matéria ou curso" textoBotao="Adicionar" aoSalvar={criar} aoCancelar={() => setCriando(false)} />
+          <FormularioNome rotulo="Nome" textoBotao="Salvar" aoSalvar={criar} aoCancelar={() => setCriando(false)} />
           {paraDesarquivar && (
             <Button label={`Desarquivar ${paraDesarquivar.nome}`} onClick={() => desarquivar(paraDesarquivar)} />
           )}

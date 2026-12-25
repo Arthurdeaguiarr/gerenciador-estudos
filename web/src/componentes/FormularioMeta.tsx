@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Grid } from '@astryxdesign/core/Grid'
 import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { Selector } from '@astryxdesign/core/Selector'
 import type { Materia } from '../api/materias'
@@ -36,15 +37,17 @@ export function FormularioMeta({ materias, minutos, aoSalvar, aoCancelar }: Prop
               options={materias.map((materia) => ({ value: String(materia.id), label: materia.nome }))}
             />
           )}
-          <NumberInput
-            label="Horas de teoria" units="h" min={0} max={100} step={0.25} hasNumberSteppers
-            value={teoria} onChange={setTeoria}
-            status={erroSe(tentou && vazia, 'Informe horas de teoria ou de prática.')}
-          />
-          <NumberInput
-            label="Horas de prática" units="h" min={0} max={100} step={0.25} hasNumberSteppers
-            value={pratica} onChange={setPratica}
-          />
+          <Grid columns={2} gap={3}>
+            <NumberInput
+              label="Horas de teoria" units="h" min={0} max={100} step={0.25}
+              value={teoria} onChange={setTeoria}
+              status={erroSe(tentou && vazia, 'Informe horas de teoria ou de prática.')}
+            />
+            <NumberInput
+              label="Horas de prática" units="h" min={0} max={100} step={0.25}
+              value={pratica} onChange={setPratica}
+            />
+          </Grid>
         </>
       )}
     </Formulario>

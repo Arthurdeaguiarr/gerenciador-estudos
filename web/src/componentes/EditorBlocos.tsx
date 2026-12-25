@@ -8,9 +8,10 @@ import { IconButton } from '@astryxdesign/core/IconButton'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
+import type { Horario } from '../api/disponibilidade'
 import type { TipoAtividade } from '../api/materias'
 import type { DadosBloco, Meta } from '../api/metas'
-import { hojeEmBrasilia, nomeDoDia, somarDias } from '../datas'
+import { hojeEmBrasilia, nomeDoDia, paraLocal, somarDias } from '../datas'
 import { fimParaMinutos, paraMinutos, paraTexto } from '../horas'
 import { CampoHora } from './CamposDeTempo'
 import { erroSe, Formulario } from './Formulario'
@@ -21,14 +22,21 @@ type Linha = { chave: string; data: string; inicio: string; fim: string; tipo: T
 type Props = {
   meta: Meta
   semanaInicio: string
+  horarios: Horario[]
   aoSalvar: (blocos: DadosBloco[]) => Promise<unknown>
   aoFechar: () => void
 }
 
 // Edita só os blocos futuros. Os que já começaram ficam como estão no servidor.
-export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) {
-  const [linhas, setLinhas] = useState<Linha[]>(() =>
-    meta.blocos
+export function EditorBlocos({ meta, semanaInicio, horarios, aoSalvar, aoFechar }: Props) {
+  const hoje = hojeEmBrasilia()
+  const dias = [0, 1, 2, 3, 4, 5, 6]
+    .map((i) => somarDias(semanaInicio, i))
+    .filter((dia) => dia >= hoje)
+
+  // Sem nenhum horário marcado, a janela já abre com uma sugestão.
+  const [linhas, setLinhas] = useState<Linha[]>(() => {
+    const futuros = meta.blocos
       .filter((bloco) => bloco.futuro)
       .map((bloco) => ({
         chave: crypto.randomUUID(),
@@ -36,21 +44,27 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
         inicio: paraTexto(bloco.inicioMinuto),
         fim: paraTexto(bloco.fimMinuto),
         tipo: bloco.tipo,
-      })),
-  )
-
-  const hoje = hojeEmBrasilia()
-  const dias = [0, 1, 2, 3, 4, 5, 6]
-    .map((i) => somarDias(semanaInicio, i))
-    .filter((dia) => dia >= hoje)
+      }))
+    return futuros.length > 0 ? futuros : [novaLinha([])]
+  })
 
   function alterar(chave: string, mudanca: Partial<Linha>) {
     setLinhas(linhas.map((linha) => (linha.chave === chave ? { ...linha, ...mudanca } : linha)))
   }
 
-  function adicionar() {
+  // Sugere o primeiro horário da grade em um dia que ainda não está na lista. O servidor
+  // confere ao salvar se ele está livre: outra meta pode já ocupar o mesmo horário.
+  function novaLinha(atuais: Linha[]): Linha {
+    const agora = paraMinutos(paraLocal(new Date()).slice(11))
     const tipo = meta.minutosTeoria > 0 ? 'TEORIA' : 'PRATICA'
-    setLinhas([...linhas, { chave: crypto.randomUUID(), data: dias[0]!, inicio: '', fim: '', tipo }])
+    for (const data of dias) {
+      const diaSemana = new Date(`${data}T00:00:00Z`).getUTCDay() + 1
+      const horario = horarios.find((h) => h.diaSemana === diaSemana && (data > hoje || h.inicioMinuto > agora))
+      if (horario && !atuais.some((linha) => linha.data === data)) {
+        return { chave: crypto.randomUUID(), data, inicio: paraTexto(horario.inicioMinuto), fim: paraTexto(horario.fimMinuto), tipo }
+      }
+    }
+    return { chave: crypto.randomUUID(), data: dias[0]!, inicio: '', fim: '', tipo }
   }
 
   function salvar() {
@@ -66,7 +80,7 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
 
   return (
     <Formulario
-      textoBotao="Salvar horários"
+      textoBotao="Salvar"
       valido={linhas.every((linha) => linha.inicio && linha.fim)}
       aoEnviar={salvar}
       aoCancelar={aoFechar}
@@ -84,17 +98,17 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
                   options={dias.map((dia) => ({ value: dia, label: nomeDoDia(dia) }))}
                 />
                 <IconButton
-                  variant="ghost" icon={<Icon icon={X} />} label={`Remover horário ${i + 1}`}
+                  size="lg" variant="ghost" icon={<Icon icon={X} />} label={`Remover horário ${i + 1}`}
                   onClick={() => setLinhas(linhas.filter((outra) => outra !== linha))}
                 />
               </HStack>
               <HStack gap={2}>
                 <CampoHora
-                  rotulo="Início" valor={linha.inicio} aoMudar={(inicio) => alterar(linha.chave, { inicio })}
+                  rotulo="Das" valor={linha.inicio} aoMudar={(inicio) => alterar(linha.chave, { inicio })}
                   erro={erroSe(tentou && !linha.inicio, 'Informe a hora.')}
                 />
                 <CampoHora
-                  rotulo="Fim" valor={linha.fim} aoMudar={(fim) => alterar(linha.chave, { fim })}
+                  rotulo="Até" valor={linha.fim} aoMudar={(fim) => alterar(linha.chave, { fim })}
                   erro={erroSe(tentou && !linha.fim, 'Informe a hora.')}
                 />
               </HStack>
@@ -102,7 +116,7 @@ export function EditorBlocos({ meta, semanaInicio, aoSalvar, aoFechar }: Props) 
             </VStack>
           ))}
           <HStack>
-            <Button size="sm" icon={<Icon icon={Plus} />} label="Adicionar horário" onClick={adicionar} />
+            <Button size="sm" icon={<Icon icon={Plus} />} label="Adicionar horário" onClick={() => setLinhas([...linhas, novaLinha(linhas)])} />
           </HStack>
         </>
       )}
